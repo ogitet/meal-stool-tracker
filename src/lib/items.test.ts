@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { keepIdsOf, kindOfMark, marksByDay, marksFromMeals } from "./items";
+import { daySets, dayState, keepIdsOf, kindOfMark, marksByDay, marksFromMeals } from "./items";
 
 describe("記録の種類", () => {
   const keep = keepIdsOf([
@@ -63,5 +63,46 @@ describe("初版の食事記録の引き継ぎ", () => {
 
   test("食事記録がなければ起点日はない", () => {
     expect(marksFromMeals([], bread, sweets)).toEqual({ marks: [], startDate: null });
+  });
+});
+
+describe("日ごとの集合と状態", () => {
+  const byDay = marksByDay(
+    [
+      { date: "2026-11-01", itemId: "quit" },
+      { date: "2026-11-01", itemId: "exercise" },
+      { date: "2026-11-02", itemId: "bread" },
+      { date: "2026-11-03", itemId: "exercise" },
+    ],
+    keepIdsOf([]),
+  );
+
+  test("食べた日と運動した日に分ける", () => {
+    expect(daySets(byDay)).toEqual({
+      eaten: new Set(["2026-11-01", "2026-11-02"]),
+      done: new Set(["2026-11-01", "2026-11-03"]),
+    });
+  });
+
+  test("食べなかった日は、起点日以降の今日より前の日だけ", () => {
+    expect(dayState(byDay, "2026-11-03", "2026-11-05", "2026-11-01", false)).toEqual({
+      eaten: false,
+      done: true,
+      clean: true,
+    });
+    // 今日は途中なので塗らない
+    expect(dayState(byDay, "2026-11-05", "2026-11-05", "2026-11-01", false).clean).toBe(false);
+    // 起点日より前
+    expect(dayState(byDay, "2026-10-31", "2026-11-05", "2026-11-01", false).clean).toBe(false);
+    // 読み込み中
+    expect(dayState(byDay, "2026-11-03", "2026-11-05", "2026-11-01", true).clean).toBe(false);
+  });
+
+  test("食べた日は食べなかった日にしない", () => {
+    expect(dayState(byDay, "2026-11-02", "2026-11-05", "2026-11-01", false)).toEqual({
+      eaten: true,
+      done: false,
+      clean: false,
+    });
   });
 });

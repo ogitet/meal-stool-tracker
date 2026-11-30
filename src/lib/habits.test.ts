@@ -8,6 +8,9 @@ import {
   countLastMonthSoFar,
   countThisMonth,
   doneStreak,
+  keepStats,
+  quitStats,
+  signed,
 } from "./habits";
 
 const set = (...days: string[]) => new Set(days);
@@ -100,5 +103,31 @@ describe("今月の食べなかった日", () => {
   test("先月に同じ日がなければ先月末まで", () => {
     // 3/31 の昨日は 3/30。2月は28日まで
     expect(cleanLastMonthSoFar(set(), "2026-01-01", "2026-03-31")).toBe(28);
+  });
+});
+
+describe("差の表記", () => {
+  test("増えたら +、減ったら −（全角でなくマイナス記号）、同じなら ±0", () => {
+    expect(signed(9)).toBe("+9");
+    expect(signed(-2)).toBe("−2");
+    expect(signed(0)).toBe("±0");
+  });
+});
+
+describe("リングの数字", () => {
+  test("やめるは、食べなかった日を数える", () => {
+    // 起点 10/1。食べたのは 10/5 と 11/20
+    const eaten = set("2026-10-05", "2026-11-20");
+    expect(quitStats(eaten, "2026-10-01", "2026-11-25")).toEqual({
+      streak: 5, // 11/21〜11/25
+      best: 45, // 10/6〜11/19
+      month: 23, // 11/1〜11/24 の24日から 11/20 を引く
+      diff: 23 - 23, // 10/1〜10/24 の24日から 10/5 を引く
+    });
+  });
+
+  test("続けるは、運動した日を数える", () => {
+    const done = set("2026-10-01", "2026-10-02", "2026-10-03", "2026-11-24", "2026-11-25");
+    expect(keepStats(done, "2026-11-25")).toEqual({ streak: 2, best: 3, month: 2, diff: 2 - 3 });
   });
 });

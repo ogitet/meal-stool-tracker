@@ -1,4 +1,5 @@
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useRef, type KeyboardEvent } from "react";
+import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
 
 /**
  * 削除の確認（Skeleton 2章）。「削除する」「やめる」の2択。
@@ -20,13 +21,7 @@ export function ConfirmSheet({
   const confirmRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    const opener = document.activeElement;
-    cancelRef.current?.focus();
-    return () => {
-      if (opener instanceof HTMLElement) opener.focus();
-    };
-  }, []);
+  useFocusOnOpen(cancelRef);
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key === "Escape") {

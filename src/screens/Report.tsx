@@ -12,17 +12,13 @@ import { useNav } from "@/hooks/useNav";
 import { useToday } from "@/hooks/useToday";
 import { SHAPE_LABEL, SHAPES } from "@/lib/constants";
 import { formatMonthJa, fromKey, isDateKey, isSameMonth, shiftMonth, toKey } from "@/lib/date";
-import { marksByDay } from "@/lib/items";
+import { signed } from "@/lib/habits";
+import { daySets, marksByDay } from "@/lib/items";
 import { halfYear, halfYearStart, keepMonth, quitMonth, stoolMonth, type HabitMonth } from "@/lib/report";
 import type { DateKey } from "@/lib/types";
 
 type Tab = "month" | "half";
 const WEEKDAYS = ["月", "火", "水", "木", "金", "土", "日"];
-
-/** 先月との差。「+9」「−2」「±0」。 */
-function signed(n: number): string {
-  return n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "±0";
-}
 
 /**
  * S-13 レポート（Scope 11章 F-18、Structure 13章）。「月」と「半年」をタブで切り替える。
@@ -49,15 +45,7 @@ export function Report() {
   }
 
   const stools = useStoolsInRange(uid, halfYearStart(anchor), toKey(endOfMonth(anchor)));
-  const sets = useMemo(() => {
-    const eaten = new Set<DateKey>();
-    const done = new Set<DateKey>();
-    for (const [d, day] of marksByDay(habits.marks, habits.keepIds)) {
-      if (day.reduce.length) eaten.add(d);
-      if (day.keep.length) done.add(d);
-    }
-    return { eaten, done };
-  }, [habits.marks, habits.keepIds]);
+  const sets = useMemo(() => daySets(marksByDay(habits.marks, habits.keepIds)), [habits.marks, habits.keepIds]);
 
   const first = startOfMonth(anchor);
   const label =

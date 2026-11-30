@@ -20,18 +20,47 @@ export function kindOfMark(mark: Mark, keepIds: ReadonlySet<string>): HabitKind 
   return keepIds.has(mark.itemId) ? "keep" : "reduce";
 }
 
+/** 日付ごと・種類ごとの記録。 */
+export type ByDay = Map<DateKey, Record<HabitKind, Mark[]>>;
+
 /** 記録を日付ごと・種類ごとにまとめる。 */
-export function marksByDay(
-  marks: readonly Mark[],
-  keepIds: ReadonlySet<string>,
-): Map<DateKey, Record<HabitKind, Mark[]>> {
-  const out = new Map<DateKey, Record<HabitKind, Mark[]>>();
+export function marksByDay(marks: readonly Mark[], keepIds: ReadonlySet<string>): ByDay {
+  const out: ByDay = new Map();
   for (const m of marks) {
     const day = out.get(m.date) ?? { reduce: [], keep: [] };
     day[kindOfMark(m, keepIds)].push(m);
     out.set(m.date, day);
   }
   return out;
+}
+
+/** 食べた日（やめるの記録がある日）と、運動した日（続けるの記録がある日）の集合。数字の計算に渡す。 */
+export function daySets(byDay: ByDay): { eaten: Set<DateKey>; done: Set<DateKey> } {
+  const eaten = new Set<DateKey>();
+  const done = new Set<DateKey>();
+  for (const [d, day] of byDay) {
+    if (day.reduce.length) eaten.add(d);
+    if (day.keep.length) done.add(d);
+  }
+  return { eaten, done };
+}
+
+/**
+ * 日の状態。食べなかった日は起点日以降の過去の日だけ。今日は途中として塗らない（Structure Q66）。
+ * 読み込み中は、食べなかった日を塗らない。
+ */
+export function dayState(
+  byDay: ByDay,
+  date: DateKey,
+  today: DateKey,
+  startDate: DateKey,
+  loading: boolean,
+): { eaten: boolean; done: boolean; clean: boolean } {
+  const day = byDay.get(date);
+  const eaten = (day?.reduce.length ?? 0) > 0;
+  const done = (day?.keep.length ?? 0) > 0;
+  const clean = !loading && !eaten && date >= startDate && date < today;
+  return { eaten, done, clean };
 }
 
 /** 記録の文書ID。日付と項目から決め、同じ日の同じ項目を1件にする（06-tech Q72）。 */
