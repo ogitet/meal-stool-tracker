@@ -1,4 +1,4 @@
-import { anchorOf, card, cell, collectPageErrors, expectPath, swipe, expect, test } from "./helpers";
+import { anchorOf, cell, collectPageErrors, expectPath, ringNumber, ringStats, swipe, expect, test } from "./helpers";
 
 // 例データに左右されないよう、月は固定の日付で確かめる（2026-11-11 は水曜）
 const NOV = "/?d=2026-11-11";
@@ -63,14 +63,16 @@ test.describe("月の表示", () => {
     await expect(page.locator(".mc.today")).toBeVisible();
   });
 
-  test("月曜から始まる6週分。項目管理から戻っても同じ月", async ({ page }) => {
+  test("月曜から始まる6週分で、前後の月の日は出さない。レポートから戻っても同じ月", async ({ page }) => {
     await page.goto("/?d=2026-10-05");
     await expect(page.locator(".mc")).toHaveCount(42);
+    await expect(page.locator(".mc.om")).toHaveCount(11);
+    await expect(page.locator(".mc.om")).toHaveText(Array(11).fill(""));
     await expect(page.locator(".mwd span")).toHaveText(["月", "火", "水", "木", "金", "土", "日"]);
 
-    await page.getByRole("button", { name: "項目管理" }).click();
-    await expectPath(page, "/items");
-    await page.locator(".hd .lnk", { hasText: "戻る" }).click();
+    await page.getByRole("button", { name: "レポート" }).click();
+    await expectPath(page, "/report");
+    await page.getByRole("button", { name: "カレンダーに戻る" }).click();
     await expectPath(page, "/");
     expect(anchorOf(page)).toBe("2026-10-05");
   });
@@ -81,13 +83,16 @@ test.describe("月の表示", () => {
     await expect(page.locator(".mc.today")).toBeEnabled();
   });
 
-  test("マスに食べたもの・運動・便を示し、食べなかった日を塗る", async ({ page }) => {
+  test("食べなかった日を塗り、運動した日に輪を付ける。食べた日は薄い丸", async ({ page }) => {
     await page.goto(NOV);
-    await expect(cell(page, "11月9日")).toHaveAccessibleName("11月9日 パン お菓子 運動 便3回");
-    await expect(cell(page, "11月9日").locator(".mfood .t")).toHaveText(["パ", "菓"]);
+    // 例データの記録は第2版の項目（パン・お菓子）のまま。どちらも「食べた」として読み替える
+    await expect(cell(page, "11月9日")).toHaveAccessibleName("11月9日 食べた 運動した 便3回");
+    await expect(cell(page, "11月9日")).toHaveClass(/eaten/);
     await expect(cell(page, "11月9日")).not.toHaveClass(/clean/);
+    await expect(cell(page, "11月10日")).toHaveAccessibleName("11月10日 食べなかった 運動した 便1回");
     await expect(cell(page, "11月10日")).toHaveClass(/clean/);
-    await expect(cell(page, "11月10日").locator(".mex")).toHaveText("運");
+    await expect(cell(page, "11月10日")).toHaveClass(/done/);
+    await expect(cell(page, "11月10日").locator(".mm .mk")).toHaveCount(1);
     // 今日は途中として塗らない（Structure Q66）
     await expect(page.locator(".mc.today")).not.toHaveClass(/clean/);
   });
@@ -98,17 +103,20 @@ test.describe("月の表示", () => {
     await expect(cell(page, "9月16日")).toHaveClass(/clean/);
   });
 
-  test("上部の数字は、別の月を見ていても今日の時点のまま", async ({ page }) => {
+  test("リングの数字は、別の月を見ていても今日の時点のまま", async ({ page }) => {
     await page.goto(NOV);
-    await expect(card(page, 0)).toContainText("パン・お菓子2日今月食べた");
-    await expect(card(page, 0)).toContainText("先月11日まで 6日");
-    await expect(card(page, 0)).toContainText("食べずに 2日・ベスト 10日");
-    await expect(card(page, 1)).toContainText("運動6日連続");
-    await expect(card(page, 1)).toContainText("ベスト 12日");
-    await expect(card(page, 1)).toContainText("今月 9日");
+    // やめる：連続2日、最長10日、今月（1日〜昨日）8日、先月の同じころとの差
+    await expect(ringNumber(page, "quit")).toHaveText("2");
+    await expect(ringStats(page, "quit")).toHaveText(["10", "8", "+3"]);
+    // 続ける：連続6日、最長12日、今月9日、先月の同じころとの差
+    await expect(ringNumber(page, "keep")).toHaveText("6");
+    await expect(ringStats(page, "keep")).toHaveText(["12", "9", "+5"]);
+    // 便：今日1回、今月の回数
+    await expect(ringNumber(page, "stool")).toHaveText("1");
+    await expect(ringStats(page, "stool")).toHaveText(["14"]);
 
     await page.getByRole("button", { name: "前の月" }).click();
-    await expect(card(page, 0)).toContainText("2日今月食べた");
+    await expect(ringNumber(page, "quit")).toHaveText("2");
   });
 });
 
@@ -116,9 +124,9 @@ test.describe("開いたまま日付が変わったとき", () => {
   test("画面に戻ると、今日の強調が新しい日付に移る", async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-11-11T23:50:00+09:00"));
     await page.goto("/");
-    await expect(page.locator(".mc.today .md")).toHaveText("11");
+    await expect(page.locator(".mc.today .dd")).toHaveText("11");
     await page.clock.setFixedTime(new Date("2026-11-12T08:00:00+09:00"));
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-    await expect(page.locator(".mc.today .md")).toHaveText("12");
+    await expect(page.locator(".mc.today .dd")).toHaveText("12");
   });
 });

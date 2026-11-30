@@ -1,52 +1,41 @@
 /*
- * 日めくり × 判子（docs/05-surface.md）。
- * コバルトの地に白い紙片を重ね、日付は太いディドニ体の数字、食べたものは色インクの印で示す。
+ * ◎（二重丸）で、良い日を数える（docs/05-surface.md 11章）。
+ * 白地に藍。食べなかった日は藍で塗った丸、運動した日は外側の藍の輪、両方そろうと ◎ になる。
  *
- * 配色は端末の設定（prefers-color-scheme）に従う。色は light-dark(明るい配色, 暗い配色) で1か所に書く。
- * 暗い配色でも「地 < 紙（淡）< 紙」の順に明るくし、墨は淡い色に、墨の上の文字（--on-ink）は暗い色に入れ替わる。
- * 印の色は両方の配色で同じ。「その他」だけは墨なので入れ替える。値を変えたら palette.test.ts でコントラスト比を確かめる。
+ * 配色は、選ぶまでは端末の設定（prefers-color-scheme）に従い、アプリで選んだら :root[data-theme] で固定する（Scope Q77）。
+ * 色は light-dark(明るい配色, 暗い配色) で1か所に書く。値を変えたら palette.test.ts でコントラスト比を確かめる。
  */
 :root {
-  --ground: light-dark(#cfddf6, #0f1322);
-  --on-ground: light-dark(#252a4a, #e4e8f7);
-  --accent: light-dark(#4a62bc, #8ea4f0);
-  --on-accent: light-dark(#fff, #10142a);
-  --accent-deep: light-dark(#3c52a8, #a9bbff);
-  --paper: light-dark(#fff, #20263f);
-  --paper-2: light-dark(#f3f6fd, #181d32);
-  --paper-far: light-dark(rgb(255 255 255 / 32%), rgb(255 255 255 / 4%));
-  --ink: light-dark(#252a4a, #e4e8f7);
-  --on-ink: light-dark(#fff, #181d32);
-  --muted: light-dark(#4d5373, #a3aac8);
-  --line: light-dark(#dde3f2, #343b5c);
+  --ground: light-dark(#fff, #121110);
+  --on-ground: light-dark(#23201d, #f2eeea);
+  --accent: light-dark(#4f46e5, #5d55eb);
+  --on-accent: #fff;
+  --accent-deep: light-dark(#4f46e5, #847eed);
+  --paper: light-dark(#fff, #1d1b19);
+  --paper-2: light-dark(#f6f4f1, #2b2825);
+  --ink: light-dark(#23201d, #f2eeea);
+  --on-ink: light-dark(#fff, #121110);
+  --muted: light-dark(#6e6862, #a9a29b);
+  --line: light-dark(#e2ddd7, #3a3531);
   --danger: light-dark(#b8321f, #f28b78);
   --on-danger: light-dark(#fff, #2a0d08);
-  --veil: light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 10%));
-  --shade: light-dark(rgb(60 80 140 / 35%), rgb(0 0 0 / 60%));
-  --dim: light-dark(rgb(37 42 74 / 42%), rgb(0 0 0 / 60%));
-  --s-hard: light-dark(#7a4a1e, #a87244);
-  --s-normal: light-dark(#a0692f, #c08a4c);
-  --s-soft: light-dark(#c48a3f, #d8a55a);
-  --s-diarrhea: light-dark(#d9a441, #ecc468);
-  --g-staple-bg: #f2c14e;
-  --g-staple-fg: #3a2a00;
-  --g-protein-bg: #c4472f;
-  --g-protein-fg: #fff;
-  --g-vegetable-bg: #2d7f63;
-  --g-vegetable-fg: #fff;
-  --g-other-bg: light-dark(#2e3354, #dfe4f5);
-  --g-other-fg: light-dark(#fff, #1a1f36);
-  --g-sweets-bg: #f4a8c4;
-  --g-sweets-fg: #4a0a2a;
-  --clean: light-dark(#d3efdf, #19382e);
+  --shade: light-dark(rgb(35 32 29 / 18%), rgb(0 0 0 / 60%));
+  --dim: light-dark(rgb(20 18 16 / 32%), rgb(0 0 0 / 60%));
 
-  /* 暗い配色では、緑の印が塗りに埋もれないよう縁を付ける（Surface 10章） */
-  --mark-ring: light-dark(transparent, #e4e8f7);
-  --font-jp: "Zen Kaku Gothic Antique", -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
-  --font-num: "DM Sans", "Zen Kaku Gothic Antique", "Hiragino Sans", sans-serif;
+  /* 食べた日の丸、リングの台、リングの内側の丸、リングの輪（未）、運動の輪、未来の日、便の印（Surface 11章） */
+  --soft: light-dark(#eeeae5, #221f1d);
+  --dock: light-dark(#f6f4f1, #1d1b19);
+  --disc: light-dark(#fff, #2b2825);
+  --track: light-dark(#e2ddd7, #3a3531);
+  --ring: light-dark(#4f46e5, #847eed);
+  --future: light-dark(#bdb7b0, #57514b);
+  --stool: light-dark(#a08a74, #b39a80);
+  --font-jp:
+    "M PLUS Rounded 1c", -apple-system, BlinkMacSystemFont, "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
+  --font-num: "Nunito", "M PLUS Rounded 1c", "Hiragino Sans", sans-serif;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --gutter: 12px;
-  --top-gap: 30px;
+  --top-gap: 12px;
   --focus: var(--accent-deep);
 
   color-scheme: light dark;
@@ -128,7 +117,7 @@ p {
   clip-path: inset(50%);
 }
 
-/* ---- 骨格：コバルトの地 ＋ 紙のシート ---- */
+/* ---- 骨格：地 ＋ 紙のシート ---- */
 .screen {
   /* iOS のホーム画面アプリでは height: 100% が画面より短くなり、下に地が覗くことがある。表示領域の四辺に固定する */
   position: fixed;
@@ -166,7 +155,7 @@ p {
   padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
 }
 
-/* ヘッダー（コバルト上） */
+/* ヘッダー */
 .hd {
   display: grid;
   flex: none;
@@ -293,7 +282,7 @@ p {
 .btn.pri:disabled {
   color: var(--muted);
   cursor: default;
-  background: var(--line);
+  background: var(--soft);
 }
 
 .btn.out {
@@ -415,31 +404,6 @@ p {
   content: "✓";
 }
 
-.chip.c-staple[aria-pressed="true"] {
-  color: var(--g-staple-fg);
-  background: var(--g-staple-bg);
-}
-
-.chip.c-protein[aria-pressed="true"] {
-  color: var(--g-protein-fg);
-  background: var(--g-protein-bg);
-}
-
-.chip.c-vegetable[aria-pressed="true"] {
-  color: var(--g-vegetable-fg);
-  background: var(--g-vegetable-bg);
-}
-
-.chip.c-other[aria-pressed="true"] {
-  color: var(--g-other-fg);
-  background: var(--g-other-bg);
-}
-
-.chip.c-sweets[aria-pressed="true"] {
-  color: var(--g-sweets-fg);
-  background: var(--g-sweets-bg);
-}
-
 .chip.shape {
   flex-direction: column;
   gap: 5px;
@@ -484,166 +448,97 @@ p {
   letter-spacing: 0;
 }
 
-/* 印（カテゴリ） */
-.t {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  font-size: 14px;
-  font-weight: 900;
-  line-height: 1;
-  border-radius: 6px;
-}
-
-.g-staple {
-  color: var(--g-staple-fg);
-  background: var(--g-staple-bg);
-}
-
-.g-protein {
-  color: var(--g-protein-fg);
-  background: var(--g-protein-bg);
-}
-
-.g-vegetable {
-  color: var(--g-vegetable-fg);
-  background: var(--g-vegetable-bg);
-}
-
-.g-other {
-  color: var(--g-other-fg);
-  background: var(--g-other-bg);
-}
-
-.g-sweets {
-  color: var(--g-sweets-fg);
-  background: var(--g-sweets-bg);
-}
-
+/* 便の印は形で区別し、色は1色にする（Surface 11章） */
 .mk {
   display: block;
   flex: none;
+  color: var(--stool);
+}
+
+/* ---- カレンダー（Skeleton 12章、Surface 11章） ---- */
+
+/* 上のツールバー：月の送り、今日、レポート、配色の切り替え */
+.tb {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 6px 0 4px;
   color: var(--ink);
 }
 
-.mk-hard {
-  color: var(--s-hard);
-}
-
-.mk-normal {
-  color: var(--s-normal);
-}
-
-.mk-soft {
-  color: var(--s-soft);
-}
-
-.mk-diarrhea {
-  color: var(--s-diarrhea);
-}
-
-/* ---- カレンダー ---- */
-.cal-hd {
+.nav,
+.tools {
   display: flex;
-  gap: 2px;
-  min-height: 52px;
-  padding: 0 8px 0 10px;
-}
-
-.nav {
-  display: flex;
-  flex: 1;
   align-items: center;
-  justify-content: center;
-  min-width: 0;
 }
 
-.arw,
-.ico {
+.ico,
+.today {
   all: unset;
   display: inline-flex;
-  flex: none;
   align-items: center;
   justify-content: center;
-  width: 32px;
   height: 44px;
-  color: var(--on-ground);
+  color: inherit;
   cursor: pointer;
-  border-radius: 8px;
-}
-
-.arw {
-  font-size: 22px;
-  opacity: 0.85;
+  border-radius: 12px;
 }
 
 .ico {
-  width: 36px;
-  opacity: 0.85;
+  width: 44px;
 }
 
-.arw:active,
-.ico:active {
-  opacity: 0.5;
+.today {
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 800;
 }
 
-.arw:focus-visible,
-.ico:focus-visible {
+.ico:active,
+.today:active {
+  opacity: 0.6;
+}
+
+.ico:focus-visible,
+.today:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 
 .rng {
-  min-width: 92px;
+  display: flex;
+  gap: 2px;
+  align-items: baseline;
+  min-width: 96px;
+  font-weight: 800;
+}
+
+.rng .num {
   font-family: var(--font-num);
-  font-size: 21px;
-  font-weight: 600;
-  font-variant-numeric: lining-nums;
+  font-size: 26px;
+  font-weight: 900;
   line-height: 1;
-  text-align: center;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
 }
 
 .rng .u {
-  margin: 0 3px 0 2px;
-  font-family: var(--font-jp);
-  font-size: 12px;
-  font-weight: 900;
+  font-size: 16px;
 }
 
-.pill {
-  all: unset;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  height: 28px;
-  padding: 0 11px;
-  font-size: 12px;
-  font-weight: 900;
-  cursor: pointer;
-  border-radius: 999px;
-  box-shadow: inset 0 0 0 1.5px color-mix(in sRGB, var(--on-ground) 50%, transparent);
-}
-
-.pill:active {
-  background: var(--veil);
-}
-
-.pill:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
+.rng .y {
+  margin-left: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--muted);
 }
 
 .main.cal {
-  padding: 0 8px 4px;
-  color: var(--on-ground);
+  padding: 6px var(--gutter) 0;
+  color: var(--ink);
 }
 
-/* 左右スワイプで期間を送る。縦のスクロールはブラウザに任せる */
+/* 左右スワイプで月を送る。縦のスクロールはブラウザに任せる */
 .main.swipe {
   overflow-x: hidden;
   touch-action: pan-y;
@@ -679,32 +574,24 @@ p {
   }
 }
 
-/* 印は少しずつ傾け、順に押されるように現れる */
+/* 塗りと輪は、押されるように現れる */
 @keyframes stamp {
   0% {
-    opacity: 0;
-    transform: scale(1.7);
-  }
-
-  60% {
-    opacity: 1;
+    transform: scale(1.25);
   }
 
   100% {
-    opacity: 1;
     transform: none;
   }
 }
 
-/* 月 */
 .mwd {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 3px;
   align-items: center;
-  height: 22px;
+  height: 18px;
   font-size: 11px;
-  font-weight: 900;
+  font-weight: 800;
   color: var(--muted);
   text-align: center;
 }
@@ -712,293 +599,345 @@ p {
 .mgrid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 3px;
+  grid-auto-rows: 60px;
 }
 
 .mc {
   all: unset;
-  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  height: 58px;
-  padding: 4px 3px 0;
-  color: var(--ink);
+  gap: 7px;
+  align-items: center;
+  padding-top: 5px;
   cursor: pointer;
-  background: var(--paper-2);
-  border-radius: 10px;
 }
 
 .mc:focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: 1px;
+  outline-offset: -2px;
+  border-radius: 10px;
 }
 
-/* 段1：日付と続けたいことの印 */
-.mtop {
+.mc .dd {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  height: 18px;
-}
-
-.mc .md {
-  width: 20px;
-  height: 18px;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
   font-family: var(--font-num);
-  font-size: 13px;
-  font-weight: 600;
-  font-variant-numeric: lining-nums;
-  line-height: 18px;
-  text-align: center;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
   border-radius: 50%;
 }
 
-.mex {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  font-size: 10px;
-  font-weight: 900;
-  line-height: 1;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1.5px var(--mark-ring);
-  animation: stamp 0.26s var(--ease) both;
-}
-
-/* 段2：減らしたいものの印。少しずつ傾け、順に押されるように現れる */
-.mfood {
-  display: flex;
-  gap: 3px;
-  justify-content: center;
-  height: 19px;
-}
-
-.mfood .t {
-  width: 19px;
-  height: 19px;
-  font-size: 12px;
-  border-radius: 5px;
-  rotate: -2deg;
-  animation: stamp 0.26s var(--ease) both;
-  animation-delay: calc(var(--i, 0) * 16ms);
-}
-
-.mfood .t:nth-child(even) {
-  rotate: 2deg;
-}
-
-.mfood.many {
-  gap: 1px;
-}
-
-.mfood.many .t {
-  width: 15px;
-  height: 15px;
-  font-size: 10px;
-  border-radius: 4px;
-}
-
-/* 段3：便 */
-.mm {
-  display: flex;
-  gap: 1px;
-  align-items: center;
-  justify-content: center;
-  height: 11px;
-}
-
-.more {
-  font-size: 9px;
-  font-weight: 900;
-  line-height: 11px;
-}
-
-.mc.today {
-  background: var(--paper);
-  box-shadow: 0 6px 14px -8px var(--shade);
-}
-
-.mc.today .md {
-  width: 18px;
-  font-size: 11px;
+/* 食べなかった日は藍で塗る。食べた日は薄い灰（警告の色は使わない。Strategy 原則5） */
+.mc.clean .dd {
   color: var(--on-accent);
   background: var(--accent);
+  animation: stamp 0.26s var(--ease);
 }
 
-/* 食べなかった日（Surface 10章）。今日は途中として塗らない（Structure Q66） */
-.mc.clean {
-  background: var(--clean);
+.mc.eaten .dd {
+  background: var(--soft);
 }
 
-.mc.om {
-  color: var(--muted);
-  background: var(--paper-far);
+/* 運動した日は外側の輪。食べなかった日と重なると ◎ になる */
+.mc.done .dd {
+  box-shadow:
+    0 0 0 2.5px var(--ground),
+    0 0 0 4.5px var(--ring);
+  animation: stamp 0.26s var(--ease);
 }
 
-.mc.om.clean {
-  background: color-mix(in sRGB, var(--clean) 45%, transparent);
-}
-
-.mc.om .mk,
-.mc.om .t,
-.mc.om .mex {
-  opacity: 0.55;
+/* 今日は途中なので塗らず、点線の輪で示す */
+.mc.today .dd {
+  font-weight: 900;
+  border: 2px dashed var(--ink);
 }
 
 .mc.future {
-  color: color-mix(in sRGB, var(--on-ground) 45%, transparent);
   cursor: default;
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px color-mix(in sRGB, var(--on-ground) 14%, transparent);
 }
 
-/* 上部の数字（Skeleton 11章） */
-.nums {
+.mc.future .dd {
+  color: var(--future);
+}
+
+.mc .mm {
+  display: flex;
+  gap: 1px;
+  height: 8px;
+}
+
+/* 下の記録のリング */
+.dock {
+  box-sizing: border-box;
   display: grid;
   flex: none;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  min-height: 100px;
-  padding: 0 8px 6px;
+  grid-template-columns: repeat(3, 1fr);
+  height: 166px;
+  padding-top: 14px;
+  margin: 8px 10px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--dock);
+  border-radius: 26px;
 }
 
-.ncard {
-  padding: 7px 10px 8px;
+.ring {
+  all: unset;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   color: var(--ink);
-  background: var(--paper);
-  border-radius: 14px;
-  box-shadow: 0 6px 14px -10px var(--shade);
+  cursor: pointer;
 }
 
-.ncard h2 {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 11px;
+.ring:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 18px;
+}
+
+.ring .rg {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border: 5px solid transparent;
+  border-radius: 50%;
+  transition: border-color 0.2s;
+}
+
+.ring .disc {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: center;
+  justify-content: center;
+  width: 74px;
+  height: 74px;
+  color: var(--accent-deep);
+  background: var(--disc);
+  border-radius: 50%;
+  transition:
+    background 0.2s,
+    transform 0.12s var(--ease);
+}
+
+.ring:active .disc {
+  transform: scale(0.95);
+}
+
+.ring .n {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  color: var(--accent-deep);
+}
+
+.ring .n .num {
+  font-family: var(--font-num);
+  font-size: 22px;
   font-weight: 900;
-  color: var(--muted);
-  letter-spacing: 0.08em;
-  white-space: nowrap;
+  line-height: 1;
+  color: var(--ink);
 }
 
-.nbig {
+.ring .n .u {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+/* やめる：今日まだ食べていなければ藍で塗る。食べたら塗りが消える */
+.ring.quit:not(.on) .disc,
+.ring.quit:not(.on) .n {
+  color: var(--muted);
+}
+
+.ring.quit.on .disc,
+.ring.quit.on .n,
+.ring.quit.on .n .num {
+  color: var(--on-accent);
+}
+
+.ring.quit.on .disc {
+  background: var(--accent);
+}
+
+/* 続ける：今日運動したら外側の輪が藍になる */
+.ring.keep .rg {
+  border-color: var(--track);
+}
+
+.ring.keep.on .rg {
+  border-color: var(--ring);
+}
+
+.ring .nm {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.ring .sts {
+  display: flex;
+  gap: 8px;
+  margin-top: 5px;
+  color: var(--muted);
+}
+
+.st {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+}
+
+.st .num {
+  font-family: var(--font-num);
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+/* 知らせは、リングの台の上に出す */
+body:has(.dock) .toast {
+  bottom: calc(190px + env(safe-area-inset-bottom, 0px));
+}
+
+/* 日別のシート（Skeleton 12章） */
+.sheet.day {
+  gap: 10px;
+  padding: 10px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+}
+
+.sh-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+}
+
+.sh-hd .ico {
+  margin-right: -10px;
+}
+
+.sh-t {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.sh-t h2 {
   display: flex;
   gap: 2px;
   align-items: baseline;
-  margin: 1px 0 2px;
-}
-
-.nbig .num {
-  font-family: var(--font-num);
-  font-size: 30px;
-  font-weight: 600;
-  line-height: 1;
-}
-
-.nbig small {
-  font-size: 13px;
-  font-weight: 900;
-}
-
-.nbig .cap {
-  margin-left: 6px;
-  font-size: 12px;
-  font-weight: 900;
-}
-
-.nsub {
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.nsub b {
-  font-family: var(--font-num);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-/* 記録の開始 */
-.bar.cal {
-  padding: 6px 8px calc(10px + env(safe-area-inset-bottom, 0px));
-  background: transparent;
-  border: 0;
-}
-
-.btn.rec {
-  gap: 4px;
-  height: 48px;
   font-size: 14px;
-  color: var(--ink);
-  letter-spacing: 0;
-  background: var(--paper);
-  border-radius: 14px;
-  box-shadow: 0 8px 18px -10px var(--shade);
+  font-weight: 800;
 }
 
-.btn.rec::before {
-  width: 18px;
-  height: 18px;
-  font-size: 11px;
-  line-height: 18px;
-  color: var(--on-accent);
-  text-align: center;
-  letter-spacing: 0;
-  content: "＋";
-  background: var(--accent);
-  border-radius: 50%;
+.sh-t h2 .num {
+  font-family: var(--font-num);
+  font-size: 22px;
+  font-weight: 900;
 }
 
-/* 続けたいことを今日やった */
-.btn.rec.done {
-  color: var(--g-vegetable-fg);
-  background: var(--g-vegetable-bg);
-}
-
-.btn.rec.done::before {
-  color: var(--g-vegetable-bg);
-  content: "✓";
-  background: var(--g-vegetable-fg);
-}
-
-/* 食べたものを選ぶ・日別のシート（Skeleton 11章） */
-.picks {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-
-.picks.two {
-  grid-template-columns: repeat(2, 1fr);
-}
-
-.chip.big {
-  min-height: 56px;
-  font-size: 17px;
-}
-
-.sheet.pick {
-  max-height: 85%;
-  overflow-y: auto;
-}
-
-.sheet.pick .btn {
-  flex: none;
-}
-
-.sheet .uns {
-  font-size: 12px;
+.sh-t .wk {
+  margin-left: 6px;
+  font-size: 13px;
   color: var(--muted);
-  text-align: center;
+}
+
+.mc.big {
+  padding: 0 0 0 5px;
+  cursor: default;
+}
+
+.mc.big .dd {
+  width: 40px;
+  height: 40px;
+  font-size: 16px;
+}
+
+.sheet .mc.done .dd {
+  box-shadow:
+    0 0 0 2.5px var(--paper),
+    0 0 0 4.5px var(--ring);
+}
+
+.toggles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.tg {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  height: 64px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+  cursor: pointer;
+  background: var(--paper-2);
+  border-radius: 18px;
+}
+
+.tg:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.tg > span:nth-of-type(1) {
+  flex: 1;
+}
+
+.tg.reduce > svg {
+  color: var(--muted);
+}
+
+.tg.keep > svg {
+  color: var(--accent-deep);
+}
+
+.tg .ck {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+
+.tg.reduce[aria-pressed="true"] .ck {
+  color: var(--on-ink);
+  background: var(--ink);
+  box-shadow: none;
+}
+
+.tg.keep[aria-pressed="true"] .ck {
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.sh-l {
+  margin: 8px 0 0;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted);
 }
 
 .dstools {
   padding: 0;
-  margin: 4px 0 0;
+  margin: 0;
   list-style: none;
 }
 
@@ -1006,151 +945,57 @@ p {
   all: unset;
   box-sizing: border-box;
   display: flex;
-  gap: 10px;
+  gap: 14px;
   align-items: center;
   width: 100%;
-  min-height: 44px;
+  height: 46px;
   font-size: 15px;
+  font-weight: 700;
   cursor: pointer;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--soft);
 }
 
 .dstools button:focus-visible {
   outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 
 .dstools .tm {
+  width: 46px;
   font-family: var(--font-num);
-  font-weight: 600;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-
-.dstools .uns {
-  padding: 1px 6px;
-  font-size: 11px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 800;
 }
 
 .dstools .chev {
   margin-left: auto;
-  font-size: 18px;
+  color: var(--future);
+}
+
+.uns {
+  font-size: 11px;
   color: var(--muted);
+}
+
+.sheet.day .btn {
+  flex: none;
+  height: 48px;
+  border-radius: 24px;
 }
 
 .muted {
   color: var(--muted);
 }
 
-.cr .kind {
-  margin-left: 4px;
-  font-size: 11px;
-}
-
-/* ---- 日別詳細・一覧 ---- */
-.sh {
-  padding: 18px 16px 6px;
-  font-size: 11px;
-  font-weight: 900;
-  color: var(--muted);
-  letter-spacing: 0.12em;
-}
-
-.list {
-  border-top: 1px solid var(--line);
-}
-
-.add {
-  all: unset;
-  box-sizing: border-box;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  width: 100%;
-  min-height: 48px;
-  padding: 0 16px;
+/* レポート（入口のみ。Scope F-18） */
+.empty {
+  padding: 36px 8px;
   font-size: 14px;
-  font-weight: 900;
-  color: var(--accent-deep);
-  cursor: pointer;
-  border-bottom: 1px solid var(--line);
-}
-
-.add::before {
-  width: 20px;
-  height: 20px;
-  font-size: 12px;
-  line-height: 20px;
-  color: var(--on-accent);
+  color: var(--muted);
   text-align: center;
-  content: "＋";
-  background: var(--accent);
-  border-radius: 50%;
-}
-
-.add:active {
-  background: var(--paper-2);
-}
-
-.add:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-}
-
-.cr {
-  all: unset;
-  box-sizing: border-box;
-  display: grid;
-  grid-template-columns: 24px 1fr 12px;
-  gap: 12px;
-  align-items: center;
-  width: 100%;
-  min-height: 48px;
-  padding: 0 16px;
-  font-size: 15px;
-  text-align: left;
-  cursor: pointer;
-  border-bottom: 1px solid var(--line);
-}
-
-.cr:active {
-  background: var(--paper-2);
-}
-
-.cr:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-}
-
-.cr .chev {
-  font-size: 18px;
-  color: var(--muted);
-}
-
-.cr.off {
-  color: var(--muted);
-}
-
-.cr.off .t {
-  opacity: 0.45;
-}
-
-.arw:disabled {
-  cursor: default;
-  opacity: 0.25;
 }
 
 /* ---- フォーム ---- */
-.frow {
-  display: grid;
-  grid-template-columns: 112px 1fr;
-  gap: 8px;
-  align-items: center;
-  min-height: 60px;
-  font-size: 14px;
-  font-weight: 900;
-  border-bottom: 1px solid var(--line);
-}
 
 .inp {
   all: unset;
@@ -1175,13 +1020,6 @@ p {
   outline-offset: 1px;
 }
 
-.inp.abbr {
-  justify-content: center;
-  width: 52px;
-  font-weight: 900;
-  text-align: center;
-}
-
 select.inp {
   padding-right: 32px;
   appearance: none;
@@ -1193,49 +1031,6 @@ select.inp {
     calc(100% - 18px) 50%,
     calc(100% - 13px) 50%;
   background-size: 5px 5px;
-}
-
-.tgl {
-  all: unset;
-  position: relative;
-  width: 51px;
-  height: 31px;
-  cursor: pointer;
-  background: var(--line);
-  border-radius: 16px;
-  transition: background 0.15s;
-}
-
-.tgl[aria-checked="true"] {
-  background: var(--accent);
-}
-
-.tgl::after {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 27px;
-  height: 27px;
-  content: "";
-  background: #fff;
-  border-radius: 50%;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
-  transition: transform 0.2s var(--ease);
-}
-
-.tgl[aria-checked="true"]::after {
-  transform: translateX(20px);
-}
-
-.tgl:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.note {
-  padding-top: 12px;
-  font-size: 12px;
-  color: var(--muted);
 }
 
 .dtrow {

@@ -6,14 +6,18 @@
 import { useEffect, useState } from "react";
 import { addDays } from "date-fns";
 import { isOnline, queuedWrite } from "@/data/write";
-import { DEFAULT_ITEMS } from "@/lib/items";
 import { toKey } from "@/lib/date";
-import type { DateKey, HabitItem, Mark, Shape, Stool } from "@/lib/types";
+import type { DateKey, HabitKind, Mark, Shape, Stool } from "@/lib/types";
 
 const listeners = new Set<() => void>();
 
-export const store: { items: HabitItem[]; marks: Mark[]; stools: Stool[]; startDate: DateKey } = {
-  items: DEFAULT_ITEMS.map((i) => ({ ...i })),
+/** 第2版の項目（`items` コレクション）。記録の種類を見分けるためだけに使う。 */
+export const store: { items: { id: string; kind: HabitKind }[]; marks: Mark[]; stools: Stool[]; startDate: DateKey } = {
+  items: [
+    { id: "bread", kind: "reduce" },
+    { id: "sweets", kind: "reduce" },
+    { id: "exercise", kind: "keep" },
+  ],
   marks: [],
   stools: [],
   startDate: "",
@@ -141,6 +145,5 @@ function seed(): void {
     });
   });
   // 「使わない」項目の表示例
-  store.items.push({ id: "demo_ramen", kind: "reduce", name: "ラーメン", abbr: "ラ", active: false, order: 2 });
 }
 seed();

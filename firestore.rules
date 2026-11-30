@@ -32,29 +32,10 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // 減らしたいもの・続けたいことの項目（06-tech 10章）
-    function isItem(data) {
-      return data.keys().hasOnly(['kind', 'name', 'abbr', 'active', 'order'])
-        && data.kind in ['reduce', 'keep']
-        && data.name is string
-        && data.name.size() >= 1
-        && data.name.size() <= 10
-        && data.abbr is string
-        && data.abbr.size() >= 1
-        // 略称は1文字。絵文字などは2と数えられることがあるため、2まで通す
-        && data.abbr.size() <= 2
-        && data.active is bool
-        && data.order is number;
-    }
-
+    // 第2版の項目。項目は固定にしたため書き込まず、記録の種類を見分けるために読むだけにする（06-tech 11章）
     match /users/{uid}/items/{id} {
       allow read: if isOwner(uid);
-      allow create: if isOwner(uid) && isItem(request.resource.data);
-      // 種類は変えない（Structure Q70）
-      allow update: if isOwner(uid) && isItem(request.resource.data)
-        && request.resource.data.kind == resource.data.kind;
-      // 削除はせず「使わない」にする（Scope F-15）
-      allow delete: if false;
+      allow write: if false;
     }
 
     // 記録。文書IDは「日付_項目」で、同じ日の同じ項目を1件にする（06-tech Q72）。

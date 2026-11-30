@@ -3,8 +3,9 @@ import { expect, test as base, type Locator, type Page } from "@playwright/test"
 /**
  * テスト内の「現在」。実行する時刻や曜日で結果が変わらないよう、ブラウザの時計を固定する。
  * 例データ（src/demo/store.ts）は今日を基準に作られる。2026-11-11 は水曜。
- * このとき例データは：今月食べた日 11/5・11/9（先月11日までは6日）、食べずに2日・ベスト10日、
+ * このとき例データは：今月食べた日 11/5・11/9、食べずに2日・ベスト10日、
  * 運動は今日まだで連続6日（11/5〜11/10）・ベスト12日・今月9日、起点日は 9/16。
+ * 記録は第2版の項目（パン・お菓子・運動）のまま置いてあり、やめる・続けるとして読み替えて数える。
  */
 export const NOW = new Date("2026-11-11T13:00:00+09:00");
 
@@ -81,7 +82,6 @@ export async function swipe(page: Page, from: [number, number], to: [number, num
   );
 }
 
-export const chip = (page: Page, name: string): Locator => page.locator(".chip", { hasText: new RegExp(`^${name}$`) });
 export const toast = (page: Page): Locator => page.locator(".toast");
 export const saveButton = (page: Page): Locator => page.locator(".bar .btn.pri");
 
@@ -93,5 +93,9 @@ export async function expectPath(page: Page, path: string): Promise<void> {
 export const cell = (page: Page, monthDay: string): Locator =>
   page.getByRole("button", { name: new RegExp(`^${monthDay}( |$)`) });
 
-/** 上部の数字のカード。0 が減らしたいもの、1 が続けたいこと。 */
-export const card = (page: Page, n: 0 | 1): Locator => page.locator(".ncard").nth(n);
+/** 下の記録のリング（やめる・続ける・便）。 */
+export const ring = (page: Page, kind: "quit" | "keep" | "stool"): Locator => page.locator(`.ring.${kind}`);
+
+/** リングの中の数字（連続日数。便は今日の回数）と、下の数字（最長・今月・先月との差）。 */
+export const ringNumber = (page: Page, kind: "quit" | "keep" | "stool"): Locator => ring(page, kind).locator(".n .num");
+export const ringStats = (page: Page, kind: "quit" | "keep" | "stool"): Locator => ring(page, kind).locator(".st");

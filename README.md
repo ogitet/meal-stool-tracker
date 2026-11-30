@@ -1,13 +1,13 @@
-# ひびログ
+# Habimaru
 
-減らしたい食べ物（パン・お菓子）を食べた日と運動した日を判子で残し、月カレンダーと連続日数で習慣の改善に伴走する個人用 PWA。便の記録もあわせて続ける。
+「やめる（お菓子・パン）」「続ける（運動）」「便」の3本立てで記録し、月カレンダーの ◎ と連続日数で習慣の改善に伴走する個人用 PWA。
 設計の経緯と決定は [docs/](docs/) にある（01 Strategy → 06 技術選定、wireframes.html）。
 
 ## 構成
 
 - React 19 + TypeScript + Vite、PWA（vite-plugin-pwa）
 - Firebase：Authentication（メール／パスワード）、Cloud Firestore、Hosting
-- データは `users/{uid}/{items,marks,meta,stools}`。初版の `categories`・`meals` は読み取りのみで残している。アクセス制限は `firestore.rules`
+- データは `users/{uid}/{marks,meta,stools}`。第2版の `items` と初版の `categories`・`meals` は読み取りのみで残している。アクセス制限は `firestore.rules`
 
 ## 開発
 
@@ -61,7 +61,7 @@ firebase deploy --only firestore
 npm run deploy
 ```
 
-初回ログイン時に項目が空なら、初期の3つ（パン、お菓子、運動）が自動で作成される。初版の食事記録があれば、第2版で初めて起動したときに、パン・お菓子を含む日が記録として引き継がれる（docs/06-tech.md 10章）。
+項目は「やめる」「続ける」に固定で、アプリから変えられない（docs/06-tech.md 11章）。第2版で記録したパン・お菓子は「やめる」、運動は「続ける」として数える。初版の食事記録があれば、初めて起動したときに、パン・お菓子を含む日が記録として引き継がれる（docs/06-tech.md 10章）。
 
 ## Node のバージョン
 
