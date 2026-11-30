@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-「ひびログ」: 減らしたい食べ物・運動・便を記録する個人用 PWA（React 19 + TypeScript + Vite+、Firebase Auth / Firestore / Hosting）。設計の経緯と決定は `docs/`（01 Strategy → 06 技術選定、wireframes.html）にある。01〜03 は第2版（習慣の記録）、04〜06 は初版の本文に第2版の章（04 は11章、05・06 は10章）を足した形で、食い違う部分は第2版の章を優先する。コード中の「Scope Q14」「06-tech 6章」などはこの文書の参照。コメント・UI・コミットメッセージは日本語。
+「ひびログ」: 減らしたい食べ物・運動・便を記録する個人用 PWA（React 19 + TypeScript + Vite+、Firebase Auth / Firestore / Hosting）。設計の経緯と決定は `docs/`（01 Strategy → 06 技術選定、wireframes.html）にある。01〜03 は第2版（習慣の記録）、04〜06 は初版の本文に第2版の章（04 は11章、05・06 は10章）を足した形で、食い違う部分は第2版の章を優先する。さらに 2026-11-30 に第3版（「やめる・続ける・便」の固定、アプリ名 Habimaru、白地と藍の ◎ の見た目）を各文書の最終章に足した（01 は11章、02 は10章、03・04 は12章、05・06 は11章）。最終章が最も優先される。第3版は実装前で、コードはまだ第2版のまま。コード中の「Scope Q14」「06-tech 6章」などはこの文書の参照。コメント・UI・コミットメッセージは日本語。
 
 ## コマンド
 
