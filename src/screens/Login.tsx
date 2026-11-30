@@ -25,8 +25,8 @@ export function Login() {
     <div className="screen">
       <form className="login" onSubmit={onSubmit}>
         <img className="logo" src="/icons/icon-192.png" alt="" width={72} height={72} />
-        <h1 className="appname">ひびログ</h1>
-        <p className="tagline">日々を、押していく。</p>
+        <h1 className="appname">Habimaru</h1>
+        <p className="tagline">◎で、良い日を数える。</p>
         <label htmlFor="email" className="sr">
           メールアドレス
         </label>

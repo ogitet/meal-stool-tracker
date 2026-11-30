@@ -16,19 +16,8 @@ export interface Stool {
   pending?: boolean;
 }
 
-/** 減らしたいもの（reduce）と続けたいこと（keep）。各1つで固定（Scope Q59）。 */
+/** やめる（reduce）と続ける（keep）。項目は各1つに固定（Strategy Q75）。 */
 export type HabitKind = "reduce" | "keep";
-
-/** 減らしたいもの・続けたいことの項目（Scope F-15）。 */
-export interface HabitItem {
-  id: string;
-  kind: HabitKind;
-  name: string;
-  /** カレンダーの印に使う1文字 */
-  abbr: string;
-  active: boolean;
-  order: number;
-}
 
 /** 「その日にその項目が起きた」の記録。同じ日の同じ項目は1件（Scope Q51）。 */
 export interface Mark {

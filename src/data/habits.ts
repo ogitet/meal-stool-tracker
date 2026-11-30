@@ -7,7 +7,6 @@ import {
   query,
   serverTimestamp,
   setDoc,
-  updateDoc,
   where,
   writeBatch,
   type DocumentData,
@@ -16,14 +15,13 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { db } from "@/firebase";
 import { todayKey } from "@/lib/date";
-import { DEFAULT_ITEMS, marksFromMeals, markId, nextItemOrder, sortItems } from "@/lib/items";
-import type { DateKey, HabitItem, HabitKind, Mark } from "@/lib/types";
-import { getDocsOfflineAware } from "./read";
+import { keepIdsOf, marksFromMeals, markId } from "@/lib/items";
+import type { DateKey, HabitKind, Mark } from "@/lib/types";
 import { queuedWrite } from "./write";
 
 /**
- * 減らしたいもの・続けたいことの項目と記録（Scope F-12〜F-16、06-tech 10章）。
- * 項目・記録・設定を1回ずつ購読し、UserDataProvider で全画面に共有する。
+ * やめる・続けるの記録（Scope F-12〜F-16、06-tech 10章・11章）。
+ * 記録・設定と、第2版の項目（記録の種類を見分けるため。読むだけ）を1回ずつ購読し、UserDataProvider で全画面に共有する。
  */
 
 function itemsCol(uid: string) {
@@ -36,16 +34,8 @@ function metaDoc(uid: string) {
   return doc(db, "users", uid, "meta", "habits");
 }
 
-function itemFromDoc(d: QueryDocumentSnapshot<DocumentData>): HabitItem {
-  const v = d.data();
-  return {
-    id: d.id,
-    kind: v.kind === "keep" ? "keep" : "reduce",
-    name: String(v.name ?? ""),
-    abbr: String(v.abbr ?? ""),
-    active: v.active !== false,
-    order: typeof v.order === "number" ? v.order : 0,
-  };
+function kindFromDoc(d: QueryDocumentSnapshot<DocumentData>): { id: string; kind: HabitKind } {
+  return { id: d.id, kind: d.data().kind === "keep" ? "keep" : "reduce" };
 }
 
 function markFromDoc(d: QueryDocumentSnapshot<DocumentData>): Mark {
@@ -63,11 +53,9 @@ interface Meta {
 }
 
 export interface HabitsState {
-  /** 全項目（使わないものを含む）。減らしたいもの → 続けたいことの順。 */
-  all: HabitItem[];
-  active: HabitItem[];
-  byId: Map<string, HabitItem>;
   marks: Mark[];
+  /** 続けるに数える項目ID（第2版で続けたいことにした項目を含む）。それ以外の記録は、やめるに数える。 */
+  keepIds: ReadonlySet<string>;
   /** 食べなかった日を数え始める日（Scope Q52） */
   startDate: DateKey;
   loading: boolean;
@@ -79,7 +67,7 @@ export interface HabitsState {
 }
 
 export function useHabits(uid: string): HabitsState {
-  const [items, setItems] = useState<HabitItem[] | null>(null);
+  const [items, setItems] = useState<{ id: string; kind: HabitKind }[] | null>(null);
   const [marks, setMarks] = useState<Mark[] | null>(null);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [migratedDays, setMigratedDays] = useState<number | null>(null);
@@ -93,23 +81,10 @@ export function useHabits(uid: string): HabitsState {
 
   useEffect(() => {
     const fail = () => setError("読み込めませんでした");
-    let seeding = false;
     let migrating = false;
     const unsubs = [
-      onSnapshot(
-        itemsCol(uid),
-        (snap) => {
-          if (snap.empty && !snap.metadata.fromCache) {
-            if (!seeding) {
-              seeding = true;
-              seedItems(uid).catch(() => setError("初期の項目を作成できませんでした"));
-            }
-            return;
-          }
-          setItems(sortItems(snap.docs.map(itemFromDoc)));
-        },
-        fail,
-      ),
+      // 項目はもう書き込まない（Strategy Q75）。第2版の記録の種類を見分けるために読む
+      onSnapshot(itemsCol(uid), (snap) => setItems(snap.docs.map(kindFromDoc)), fail),
       onSnapshot(marksCol(uid), { includeMetadataChanges: true }, (snap) => setMarks(snap.docs.map(markFromDoc)), fail),
       // 端末の保存分からサーバーの内容に切り替わったときにも呼ばれるよう、メタデータの変化も受け取る
       onSnapshot(
@@ -140,15 +115,12 @@ export function useHabits(uid: string): HabitsState {
   }, [uid, attempt]);
 
   return useMemo(() => {
-    const all = items ?? [];
     const list = marks ?? [];
     // 起点日がまだ決まっていない（引き継ぐ前、オフライン）ときは、最も古い記録の日か今日を使う
     const earliest = list.reduce<DateKey | null>((m, x) => (m === null || x.date < m ? x.date : m), null);
     return {
-      all,
-      active: all.filter((i) => i.active),
-      byId: new Map(all.map((i) => [i.id, i])),
       marks: list,
+      keepIds: keepIdsOf(items ?? []),
       startDate: meta?.startDate ?? earliest ?? todayKey(),
       loading: (items === null || marks === null || meta === null) && error === null,
       error,
@@ -156,15 +128,6 @@ export function useHabits(uid: string): HabitsState {
       migratedDays,
     };
   }, [items, marks, meta, error, retry, migratedDays]);
-}
-
-async function seedItems(uid: string): Promise<void> {
-  // 別端末との競合に備え、投入直前にもう一度空かを確認する。
-  const snap = await getDocsOfflineAware(itemsCol(uid));
-  if (!snap.empty) return;
-  const batch = writeBatch(db);
-  for (const { id, ...rest } of DEFAULT_ITEMS) batch.set(doc(itemsCol(uid), id), rest);
-  queuedWrite(() => batch.commit());
 }
 
 /**
@@ -198,22 +161,4 @@ async function migrate(uid: string): Promise<number> {
 export function setMark(uid: string, date: DateKey, itemId: string, on: boolean): void {
   const ref = doc(marksCol(uid), markId(date, itemId));
   queuedWrite(() => (on ? setDoc(ref, { date, itemId, createdAt: serverTimestamp() }) : deleteDoc(ref)));
-}
-
-export async function addItem(
-  uid: string,
-  input: { kind: HabitKind; name: string; abbr: string },
-  existing: HabitItem[],
-): Promise<void> {
-  const ref = doc(itemsCol(uid));
-  queuedWrite(() => setDoc(ref, { ...input, active: true, order: nextItemOrder(existing, input.kind) }));
-}
-
-/** 種類は変えない（Structure Q70）。 */
-export async function updateItem(
-  uid: string,
-  id: string,
-  patch: Partial<Pick<HabitItem, "name" | "abbr" | "active">>,
-): Promise<void> {
-  queuedWrite(() => updateDoc(doc(itemsCol(uid), id), patch));
 }

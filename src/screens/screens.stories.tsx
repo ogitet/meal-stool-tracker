@@ -4,9 +4,8 @@ import { addDays } from "date-fns";
 import type { RouteParameter } from "../../.storybook/preview";
 import { toKey } from "@/lib/date";
 import { Calendar } from "./Calendar";
-import { ItemEdit } from "./ItemEdit";
-import { ItemList } from "./ItemList";
 import { Login } from "./Login";
+import { Report } from "./Report";
 import { StoolForm } from "./StoolForm";
 
 /**
@@ -46,22 +45,10 @@ export const StoolEdit: Story = {
   parameters: route("/stool/:id", "/stool/s1"),
 };
 
-export const Items: Story = {
-  name: "S-11 項目管理",
-  render: () => <ItemList />,
-  parameters: route("/items", "/items"),
-};
-
-export const ItemEditBread: Story = {
-  name: "S-12 項目編集",
-  render: () => <ItemEdit />,
-  parameters: route("/items/:id", "/items/bread"),
-};
-
-export const ItemNew: Story = {
-  name: "S-12 減らしたいものを追加",
-  render: () => <ItemEdit />,
-  parameters: route("/items/:id", "/items/new?kind=reduce"),
+export const ReportScreen: Story = {
+  name: "S-13 レポート（入口のみ）",
+  render: () => <Report />,
+  parameters: route("/report", "/report"),
 };
 
 export const LoginScreen: Story = {

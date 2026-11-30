@@ -5,17 +5,15 @@ import { ToastProvider } from "./components/Toast";
 import { useAuth } from "./data/useAuth";
 import { UserDataProvider } from "./data/UserDataContext";
 import { Calendar } from "./screens/Calendar";
-import { ItemEdit } from "./screens/ItemEdit";
-import { ItemList } from "./screens/ItemList";
 import { Login } from "./screens/Login";
+import { Report } from "./screens/Report";
 import { StoolForm } from "./screens/StoolForm";
 
 // データルーターを使う（画面遷移の View Transitions に必要）。
 const router = createBrowserRouter([
   { path: "/", element: <Calendar /> },
   { path: "/stool/:id", element: <StoolForm /> },
-  { path: "/items", element: <ItemList /> },
-  { path: "/items/:id", element: <ItemEdit /> },
+  { path: "/report", element: <Report /> },
   { path: "*", element: <Navigate to="/" replace /> },
 ]);
 

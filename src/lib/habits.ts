@@ -3,8 +3,8 @@ import { fromKey, toKey } from "./date";
 import type { DateKey } from "./types";
 
 /**
- * 減らしたいもの・続けたいことの数字（Scope 第2版 F-14）。
- * 引数の days は、食べた日（減らしたいもの）またはやった日（続けたいこと）の集合。
+ * やめる・続けるの数字（Scope 10章 F-14）。
+ * 引数の days は、食べた日（やめる）または運動した日（続ける）の集合。
  */
 
 function prevKey(key: DateKey): DateKey {
@@ -88,9 +88,33 @@ export function bestDoneStreak(done: ReadonlySet<DateKey>): number {
   return best;
 }
 
-/** 先月との比較の見出し（Scope Q61）。「先月26日まで」、先月に同じ日がなければ「先月末まで」。 */
-export function lastMonthLabel(today: DateKey): string {
+/** 期間内（両端を含む）で、起点日以降の食べなかった日の数。 */
+function countCleanBetween(eaten: ReadonlySet<DateKey>, start: DateKey, from: DateKey, to: DateKey): number {
+  return eachKey(from < start ? start : from, to).filter((d) => !eaten.has(d)).length;
+}
+
+/**
+ * 今月の食べなかった日の数（Scope 10章）。今月1日から昨日まで。今日は途中なので数えない。
+ */
+export function cleanThisMonth(eaten: ReadonlySet<DateKey>, start: DateKey, today: DateKey): number {
   const t = fromKey(today);
-  const lastEnd = endOfMonth(subMonths(t, 1)).getDate();
-  return t.getDate() >= lastEnd ? "先月末まで" : `先月${t.getDate()}日まで`;
+  if (t.getDate() === 1) return 0;
+  return countCleanBetween(eaten, start, toKey(startOfMonth(t)), prevKey(today));
+}
+
+/**
+ * 先月1日から、先月の同じ日（昨日の日付）までの食べなかった日の数（Scope 10章）。
+ * 先月に同じ日がなければ先月末まで。今日が1日なら、今月と同じく 0。
+ */
+export function cleanLastMonthSoFar(eaten: ReadonlySet<DateKey>, start: DateKey, today: DateKey): number {
+  const t = fromKey(today);
+  if (t.getDate() === 1) return 0;
+  const last = subMonths(t, 1);
+  const end = Math.min(t.getDate() - 1, endOfMonth(last).getDate());
+  return countCleanBetween(
+    eaten,
+    start,
+    toKey(startOfMonth(last)),
+    toKey(new Date(last.getFullYear(), last.getMonth(), end)),
+  );
 }

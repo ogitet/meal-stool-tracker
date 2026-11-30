@@ -1,58 +1,40 @@
 import { describe, expect, test } from "vite-plus/test";
-import {
-  canAddItem,
-  DEFAULT_ITEMS,
-  defaultAbbr,
-  inkOf,
-  isDuplicateItemName,
-  marksFromMeals,
-  nextItemOrder,
-  sortItems,
-} from "./items";
-import type { HabitItem } from "./types";
+import { keepIdsOf, kindOfMark, marksByDay, marksFromMeals } from "./items";
 
-const item = (id: string, kind: HabitItem["kind"], order: number, active = true): HabitItem => ({
-  id,
-  kind,
-  name: id,
-  abbr: id[0]!,
-  active,
-  order,
-});
+describe("記録の種類", () => {
+  const keep = keepIdsOf([
+    { id: "bread", kind: "reduce" },
+    { id: "stretch", kind: "keep" },
+  ]);
 
-describe("項目", () => {
-  test("減らしたいもの → 続けたいことの順、種類の中は order 順", () => {
-    const list = [item("a", "keep", 0), item("b", "reduce", 1), item("c", "reduce", 0)];
-    expect(sortItems(list).map((i) => i.id)).toEqual(["c", "b", "a"]);
+  test("運動と、第2版で続けたいことにした項目は続ける", () => {
+    expect(kindOfMark({ date: "2026-11-01", itemId: "exercise" }, keep)).toBe("keep");
+    expect(kindOfMark({ date: "2026-11-01", itemId: "stretch" }, keep)).toBe("keep");
   });
 
-  test("追加は種類の末尾", () => {
-    expect(nextItemOrder(DEFAULT_ITEMS, "reduce")).toBe(2);
-    expect(nextItemOrder(DEFAULT_ITEMS, "keep")).toBe(1);
-    expect(nextItemOrder([], "keep")).toBe(0);
+  test("それ以外（やめる、パン、お菓子、足した項目）はやめる", () => {
+    for (const itemId of ["quit", "bread", "sweets", "ramen"]) {
+      expect(kindOfMark({ date: "2026-11-01", itemId }, keep)).toBe("reduce");
+    }
   });
 
-  test("「使う」項目は種類ごとに4つまで。「使わない」は数えない", () => {
-    const four = [0, 1, 2, 3].map((n) => item(`r${n}`, "reduce", n));
-    expect(canAddItem(four, "reduce")).toBe(false);
-    expect(canAddItem(four, "keep")).toBe(true);
-    expect(canAddItem([...four.slice(0, 3), item("x", "reduce", 4, false)], "reduce")).toBe(true);
+  test("項目を読めなくても、運動は続けるに数える", () => {
+    expect(kindOfMark({ date: "2026-11-01", itemId: "exercise" }, keepIdsOf([]))).toBe("keep");
   });
 
-  test("同じ種類の中での名称の重複", () => {
-    expect(isDuplicateItemName(" パン ", "reduce", DEFAULT_ITEMS)).toBe(true);
-    expect(isDuplicateItemName("パン", "keep", DEFAULT_ITEMS)).toBe(false);
-    expect(isDuplicateItemName("パン", "reduce", DEFAULT_ITEMS, "bread")).toBe(false);
-  });
-
-  test("インク色：減らしたいものは並び順、続けたいことは緑", () => {
-    const list = [...DEFAULT_ITEMS, item("x", "reduce", 2), item("y", "keep", 1)];
-    expect(list.map((i) => inkOf(i, list))).toEqual(["staple", "sweets", "vegetable", "protein", "vegetable"]);
-  });
-
-  test("略称の初期値は先頭1文字", () => {
-    expect(defaultAbbr(" 🍞パン")).toBe("🍞");
-    expect(defaultAbbr("")).toBe("");
+  test("日付ごと・種類ごとにまとめる", () => {
+    const day = marksByDay(
+      [
+        { date: "2026-11-02", itemId: "bread" },
+        { date: "2026-11-02", itemId: "sweets" },
+        { date: "2026-11-02", itemId: "exercise" },
+        { date: "2026-11-03", itemId: "quit" },
+      ],
+      keep,
+    );
+    expect(day.get("2026-11-02")?.reduce.map((m) => m.itemId)).toEqual(["bread", "sweets"]);
+    expect(day.get("2026-11-02")?.keep.map((m) => m.itemId)).toEqual(["exercise"]);
+    expect(day.get("2026-11-03")?.keep).toEqual([]);
   });
 });
 

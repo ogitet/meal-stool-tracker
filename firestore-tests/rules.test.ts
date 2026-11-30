@@ -48,7 +48,6 @@ async function seed(path: string, data: Record<string, unknown>): Promise<void> 
   });
 }
 
-const item = { kind: "reduce", name: "パン", abbr: "パ", active: true, order: 0 };
 const mark = { date: "2026-11-13", itemId: "bread" };
 const meta = { startDate: "2026-11-01", migrated: true };
 const stool = {
@@ -58,7 +57,6 @@ const stool = {
 };
 
 describe.each([
-  ["items/x", item],
   ["marks/2026-11-13_bread", mark],
   ["meta/habits", meta],
   ["stools/x", stool],
@@ -102,31 +100,15 @@ describe("初版の categories・meals", () => {
   });
 });
 
-describe("items の値", () => {
-  const path = `users/${ME}/items/x`;
-
-  it.each([
-    ["名称が空", { name: "" }],
-    ["名称が11文字", { name: "あ".repeat(11) }],
-    ["名称が文字列でない", { name: 1 }],
-    ["略称が空", { abbr: "" }],
-    ["略称が3文字", { abbr: "パンだ" }],
-    ["決めていない種類", { kind: "other" }],
-    ["active が真偽値でない", { active: "yes" }],
-    ["order が数値でない", { order: "0" }],
-    ["決めていないフィールド", { memo: "x" }],
-  ])("%s は保存できない", async (_label, patch) => {
-    await assertFails(setDoc(doc(mine(), path), { ...item, ...patch }));
-  });
-
-  it("名称は10文字まで保存できる", async () => {
-    await assertSucceeds(setDoc(doc(mine(), path), { ...item, name: "あ".repeat(10) }));
-  });
-
-  it("「使わない」への変更はできるが、削除と種類の変更はできない", async () => {
+describe("第2版の items", () => {
+  it("本人が読めるが、書き込めない（06-tech 11章）", async () => {
+    const path = `users/${ME}/items/bread`;
+    const item = { kind: "reduce", name: "パン", abbr: "パ", active: true, order: 0 };
     await seed(path, item);
-    await assertSucceeds(updateDoc(doc(mine(), path), { active: false, name: "食パン" }));
-    await assertFails(updateDoc(doc(mine(), path), { kind: "keep" }));
+    await assertSucceeds(getDoc(doc(mine(), path)));
+    await assertFails(getDoc(doc(others(), path)));
+    await assertFails(setDoc(doc(mine(), `users/${ME}/items/new`), item));
+    await assertFails(updateDoc(doc(mine(), path), { active: false }));
     await assertFails(deleteDoc(doc(mine(), path)));
   });
 });

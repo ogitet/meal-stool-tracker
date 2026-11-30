@@ -314,14 +314,22 @@ Scope Q14 により、オフラインでも記録できる（2026-11-16 変更�
 
 ## 11. 第3版の実装方針（2026-11-30）
 
-Strategy〜Surface の第3版（各文書の最終章）を実装するときの方針。細部は実装時に決め、この章に書き足す。
+Strategy〜Surface の第3版（各文書の最終章）を実装するときの方針。実装時に決めたことも書き足した（2026-11-30）。
 
 | 対象 | 方針 |
 |---|---|
 | 項目 | `items` の購読と項目管理（`src/screens/ItemList.tsx`・`ItemEdit.tsx`）をやめ、やめる・続けるを固定の定数にする。`items` コレクションは消さずに残す |
-| やめるの記録 | 新しい記録は1つの項目IDで書く。既存の `{date}_bread` と `{date}_sweets` も、どちらかがあれば「食べた日」として数える |
+| やめるの記録 | 新しい記録は項目ID `quit`、続けるは `exercise` で書く（`src/lib/items.ts`）。第2版の記録は、`items` の種類で見分ける。続けたいことの項目（と `exercise`）以外は、やめるとして数える。取り消すときは、その日のその種類の記録をすべて消す |
 | 数字 | `src/lib/habits.ts` に、今月の良い日数と先月との差を足す（Scope 10章の定義） |
 | 配色の切り替え | 選んだ配色を端末（`localStorage`）に保存し、`:root[data-theme]` で配色を固定する（今の Storybook と同じ仕組み）。初回は `prefers-color-scheme` に従う |
-| アプリ名 | `index.html`（タイトル、OGP、`apple-mobile-web-app-title`）、`vite.config.ts` のマニフェスト、ログイン画面、README を Habimaru に直す。公開先の URL を変えるかは別に決める |
+| アプリ名 | `index.html`（タイトル、OGP、`apple-mobile-web-app-title`）、`vite.config.ts` のマニフェスト、ログイン画面、README を Habimaru に直す。公開先の URL（Firebase Hosting のサイト名）は変えない →Q79 |
 | アイコン | `scripts/gen-icons.mjs` を ◎ の絵柄に直し、`npm run icons` で作り直す |
-| `firestore.rules` | 項目の書き込みを止めるかは、実装時に決める（変えたら `firestore-tests/rules.test.ts` も直す） |
+| `firestore.rules` | `items` の書き込みを止め、読み取りだけを許す →Q80 |
+| レポート | `/report` に入口だけの画面（S-13）を置く |
+
+### 判断事項
+
+| # | 問い | 決定 | 理由 |
+|---|---|---|---|
+| Q79 | 公開先の URL を Habimaru に合わせて変えるか | 変えない | 自分専用で、ホーム画面のアプリから開く。URL を変えると、ホーム画面に追加し直す必要がある |
+| Q80 | 項目の書き込みを止めるか | 止める。`items` は読み取りだけを許す | 項目は固定で、アプリから書き込まない。書き込めないようにして、誤った更新を防ぐ |

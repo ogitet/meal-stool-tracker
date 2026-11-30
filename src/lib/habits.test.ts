@@ -1,12 +1,13 @@
 import { describe, expect, test } from "vite-plus/test";
 import {
   bestCleanStreak,
+  cleanLastMonthSoFar,
+  cleanThisMonth,
   bestDoneStreak,
   cleanStreak,
   countLastMonthSoFar,
   countThisMonth,
   doneStreak,
-  lastMonthLabel,
 } from "./habits";
 
 const set = (...days: string[]) => new Set(days);
@@ -73,14 +74,31 @@ describe("続けたいことの連続日数", () => {
   });
 });
 
-describe("先月との比較の見出し", () => {
-  test("先月の同じ日まで", () => {
-    expect(lastMonthLabel("2026-11-26")).toBe("先月26日まで");
+describe("今月の食べなかった日", () => {
+  const eaten = set("2026-10-05", "2026-10-20", "2026-11-02", "2026-11-27");
+
+  test("今月1日から昨日まで。今日は数えない", () => {
+    // 11/1〜11/28 の28日から、食べた2日を引く
+    expect(cleanThisMonth(eaten, "2026-10-01", "2026-11-29")).toBe(26);
+  });
+
+  test("先月は1日から、先月の同じ日（昨日の日付）まで", () => {
+    // 10/1〜10/28 の28日から、食べた2日を引く
+    expect(cleanLastMonthSoFar(eaten, "2026-10-01", "2026-11-29")).toBe(26);
+  });
+
+  test("起点日より前の日は数えない", () => {
+    expect(cleanLastMonthSoFar(eaten, "2026-10-21", "2026-11-29")).toBe(8);
+    expect(cleanThisMonth(eaten, "2026-11-20", "2026-11-29")).toBe(8);
+  });
+
+  test("今日が1日なら、今月も先月も0", () => {
+    expect(cleanThisMonth(eaten, "2026-10-01", "2026-12-01")).toBe(0);
+    expect(cleanLastMonthSoFar(eaten, "2026-10-01", "2026-12-01")).toBe(0);
   });
 
   test("先月に同じ日がなければ先月末まで", () => {
-    expect(lastMonthLabel("2026-03-31")).toBe("先月末まで");
-    expect(lastMonthLabel("2026-12-30")).toBe("先月末まで");
-    expect(lastMonthLabel("2026-12-29")).toBe("先月29日まで");
+    // 3/31 の昨日は 3/30。2月は28日まで
+    expect(cleanLastMonthSoFar(set(), "2026-01-01", "2026-03-31")).toBe(28);
   });
 });

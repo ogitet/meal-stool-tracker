@@ -1,5 +1,20 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { startOfMonth } from "date-fns";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
+import {
+  CalendarIcon,
+  ChartIcon,
+  CheckIcon,
+  ChevronIcon,
+  CloseIcon,
+  CookieIcon,
+  CrownIcon,
+  DumbbellIcon,
+  FlameIcon,
+  MoonIcon,
+  SunIcon,
+  TrendIcon,
+} from "@/components/Icons";
 import { ErrorRetry } from "@/components/Status";
 import { StoolMark } from "@/components/StoolMark";
 import { useToast } from "@/components/Toast";
@@ -8,6 +23,7 @@ import { useStoolsInRange } from "@/data/stools";
 import { useUserData } from "@/data/UserDataContext";
 import { useNav } from "@/hooks/useNav";
 import { useSwipe, type SwipeDir } from "@/hooks/useSwipe";
+import { useTheme } from "@/hooks/useTheme";
 import { useToday } from "@/hooks/useToday";
 import { AMOUNT_LABEL, FEELING_LABEL, SHAPE_LABEL } from "@/lib/constants";
 import {
@@ -23,44 +39,46 @@ import {
   shiftMonth,
   todayKey,
   toKey,
+  weekdayJa,
 } from "@/lib/date";
 import {
   bestCleanStreak,
   bestDoneStreak,
+  cleanLastMonthSoFar,
   cleanStreak,
+  cleanThisMonth,
   countLastMonthSoFar,
   countThisMonth,
   doneStreak,
-  lastMonthLabel,
 } from "@/lib/habits";
-import { inkOf } from "@/lib/items";
-import type { DateKey, HabitItem, Mark, Stool } from "@/lib/types";
+import { KEEP_ID, LABEL, marksByDay, QUIT_ID } from "@/lib/items";
+import type { DateKey, HabitKind, Mark } from "@/lib/types";
 
-type Sheet = { kind: "reduce" | "keep" } | { date: DateKey } | null;
+type ByDay = Map<DateKey, Record<HabitKind, Mark[]>>;
+
+/** 新しく記録するときの項目ID。 */
+const NEW_ID: Record<HabitKind, string> = { reduce: QUIT_ID, keep: KEEP_ID };
 
 /**
- * S-02 カレンダー（Structure 第2版）。月の表示、上部の数字、記録の開始。
+ * S-02 カレンダー（Structure 12章、Skeleton 12章）。上にツールバー、中央に月、下に記録のリング。
  * 表示する月は URL（?d= その月のいずれかの日）に持ち、便の記録から戻ったときに同じ月を示す。
  */
 export function Calendar() {
   const [params, setParams] = useSearchParams();
   const nav = useNav();
   const toast = useToast();
+  const { theme, toggle: toggleTheme } = useTheme();
   const { uid, habits } = useUserData();
   const anchorKey = isDateKey(params.get("d") ?? undefined) ? (params.get("d") as DateKey) : todayKey();
   const anchor = useMemo(() => fromKey(anchorKey), [anchorKey]);
   const [retry, setRetry] = useState(0);
   // 月を送った向き。新しい月をその向きから入れる（0 は動きなし）
   const [dir, setDir] = useState<SwipeDir | 0>(0);
-  const [sheet, setSheet] = useState<Sheet>(null);
+  const [sheet, setSheet] = useState<DateKey | null>(null);
   // 表示用の今日。記録する日付は、押した時点の todayKey() で決める（開いたまま日付が変わることがあるため）
   const today = useToday();
 
-  const byDate = useMemo(() => {
-    const m = new Map<DateKey, Mark[]>();
-    for (const mk of habits.marks) m.set(mk.date, [...(m.get(mk.date) ?? []), mk]);
-    return m;
-  }, [habits.marks]);
+  const byDay = useMemo(() => marksByDay(habits.marks, habits.keepIds), [habits.marks, habits.keepIds]);
 
   // 初版の食事記録を引き継いだら知らせる（Structure Q68）
   useEffect(() => {
@@ -88,53 +106,56 @@ export function Calendar() {
   }
   const swipe = useSwipe(go);
 
-  /** 押す・取り消す。取り消せる知らせを出す（Scope Q53、Structure Q69）。 */
-  function press(date: DateKey, item: HabitItem) {
-    const on = !hasMark(byDate, date, item.id);
-    setMark(uid, date, item.id, on);
-    toast(on ? `${item.name}を記録しました` : `${item.name}を取り消しました`, {
+  /**
+   * 記録する・取り消す（Structure 12章）。取り消すときは、その日のその種類の記録（第2版の項目のものも）をすべて消す。
+   * 取り消せる知らせを出す（Scope Q53、Structure Q69）。
+   */
+  function toggle(date: DateKey, kind: HabitKind) {
+    const marks = byDay.get(date)?.[kind] ?? [];
+    const on = marks.length === 0;
+    const write = (v: boolean) => {
+      if (v) setMark(uid, date, NEW_ID[kind], true);
+      else for (const m of on ? [{ itemId: NEW_ID[kind] }] : marks) setMark(uid, date, m.itemId, false);
+    };
+    write(on);
+    toast(on ? "記録しました" : "取り消しました", {
       label: on ? "取り消す" : "元に戻す",
-      onClick: () => setMark(uid, date, item.id, !on),
+      onClick: () => (on ? write(false) : marks.forEach((m) => setMark(uid, date, m.itemId, true))),
     });
   }
 
-  const reduceItems = habits.active.filter((i) => i.kind === "reduce");
-  const keepItems = habits.active.filter((i) => i.kind === "keep");
-  const keepDoneToday = keepItems.some((i) => hasMark(byDate, today, i.id));
-
   return (
-    <div className="screen">
-      <header className="hd cal-hd">
+    <div className="screen cal-screen">
+      <header className="tb">
         <div className="nav">
-          <button type="button" className="arw" aria-label="前の月" onClick={() => go(-1)}>
-            ‹
+          <button type="button" className="ico" aria-label="前の月" onClick={() => go(-1)}>
+            <ChevronIcon dir="left" />
           </button>
           <h1 className="rng" aria-label={formatMonthJa(anchor)}>
-            {anchor.getFullYear()}
-            <span className="u">年</span>
-            {anchor.getMonth() + 1}
+            <span className="num">{anchor.getMonth() + 1}</span>
             <span className="u">月</span>
+            <span className="y num">{anchor.getFullYear()}</span>
           </h1>
-          <button type="button" className="arw" aria-label="次の月" onClick={() => go(1)}>
-            ›
+          <button type="button" className="ico" aria-label="次の月" onClick={() => go(1)}>
+            <ChevronIcon dir="right" />
           </button>
         </div>
-        <button type="button" className="pill" onClick={goToday}>
-          今日
-        </button>
-        <button type="button" className="ico" aria-label="項目管理" onClick={() => nav.go("/items", "push")}>
-          <svg width="22" height="22" viewBox="0 0 24 24">
-            <path
-              d="M4 7h10M18 7h2M4 17h4M12 17h8"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              fill="none"
-            />
-            <circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" strokeWidth="2" />
-            <circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" strokeWidth="2" />
-          </svg>
-        </button>
+        <div className="tools">
+          <button type="button" className="today" onClick={goToday}>
+            今日
+          </button>
+          <button type="button" className="ico" aria-label="レポート" onClick={() => nav.go("/report", "push")}>
+            <ChartIcon />
+          </button>
+          <button
+            type="button"
+            className="ico"
+            aria-label={theme === "dark" ? "明るい配色にする" : "暗い配色にする"}
+            onClick={toggleTheme}
+          >
+            {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+          </button>
+        </div>
       </header>
 
       {habits.error ? (
@@ -142,69 +163,36 @@ export function Calendar() {
           <ErrorRetry message={habits.error} onRetry={habits.retry} />
         </div>
       ) : (
-        <>
-          <Numbers today={today} />
-          <div className="main cal swipe" {...swipe.handlers}>
-            <div
-              className={`track${swipe.dx ? " dragging" : ""}`}
-              style={swipe.dx ? { transform: `translateX(${swipe.dx * 0.35}px)` } : undefined}
-            >
-              <div
-                key={`${anchorKey}${retry}`}
-                className={`pager${dir === 1 ? " from-r" : dir === -1 ? " from-l" : ""}`}
-              >
-                <MonthView
-                  anchor={anchor}
-                  today={today}
-                  byDate={byDate}
-                  onOpen={(date) => setSheet({ date })}
-                  onRetry={() => setRetry((n) => n + 1)}
-                />
-              </div>
+        <div className="main cal swipe" {...swipe.handlers}>
+          <div
+            className={`track${swipe.dx ? " dragging" : ""}`}
+            style={swipe.dx ? { transform: `translateX(${swipe.dx * 0.35}px)` } : undefined}
+          >
+            <div key={`${anchorKey}${retry}`} className={`pager${dir === 1 ? " from-r" : dir === -1 ? " from-l" : ""}`}>
+              <MonthView
+                anchor={anchor}
+                today={today}
+                byDay={byDay}
+                onOpen={setSheet}
+                onRetry={() => setRetry((n) => n + 1)}
+              />
             </div>
           </div>
-        </>
+        </div>
       )}
 
-      <nav className="bar cal" aria-label="記録">
-        {reduceItems.length > 0 && (
-          <button type="button" className="btn rec" onClick={() => setSheet({ kind: "reduce" })}>
-            食べちゃった
-          </button>
-        )}
-        {keepItems.length > 0 && (
-          <button
-            type="button"
-            className={`btn rec${keepDoneToday ? " done" : ""}`}
-            aria-pressed={keepDoneToday}
-            onClick={() => (keepItems.length === 1 ? press(todayKey(), keepItems[0]!) : setSheet({ kind: "keep" }))}
-          >
-            {keepItems.length === 1 ? `${keepItems[0]!.name}${keepDoneToday ? "した" : "する"}` : "できた"}
-          </button>
-        )}
-        <button type="button" className="btn rec" onClick={() => nav.go(`/stool/new?date=${todayKey()}`, "open")}>
-          便
-        </button>
-      </nav>
+      <Dock
+        today={today}
+        byDay={byDay}
+        onToggle={(kind) => toggle(todayKey(), kind)}
+        onStool={() => nav.go(`/stool/new?date=${todayKey()}`, "open")}
+      />
 
-      {sheet && "kind" in sheet && (
-        <PickSheet
-          label={sheet.kind === "reduce" ? "何を食べた？" : "何をやった？"}
-          items={sheet.kind === "reduce" ? reduceItems : keepItems}
-          date={today}
-          byDate={byDate}
-          onPress={(item) => {
-            press(todayKey(), item);
-            setSheet(null);
-          }}
-          onClose={() => setSheet(null)}
-        />
-      )}
-      {sheet && "date" in sheet && (
+      {sheet && (
         <DaySheet
-          date={sheet.date}
-          byDate={byDate}
-          onPress={press}
+          date={sheet}
+          byDay={byDay}
+          onToggle={(kind) => toggle(sheet, kind)}
           onClose={() => setSheet(null)}
           onStool={(path) => {
             setSheet(null);
@@ -216,84 +204,34 @@ export function Calendar() {
   );
 }
 
-function hasMark(byDate: Map<DateKey, Mark[]>, date: DateKey, itemId: string): boolean {
-  return (byDate.get(date) ?? []).some((m) => m.itemId === itemId);
-}
-
-/** 上部の数字（Scope F-14）。表示中の月によらず、今日の時点の数字を示す（Structure Q65）。 */
-function Numbers({ today }: { today: DateKey }) {
-  const { habits } = useUserData();
-  const kindOf = useMemo(() => new Map(habits.all.map((i) => [i.id, i.kind])), [habits.all]);
-  const eaten = useMemo(
-    () => new Set(habits.marks.filter((m) => kindOf.get(m.itemId) === "reduce").map((m) => m.date)),
-    [habits.marks, kindOf],
-  );
-  const done = useMemo(
-    () => new Set(habits.marks.filter((m) => kindOf.get(m.itemId) === "keep").map((m) => m.date)),
-    [habits.marks, kindOf],
-  );
-  const reduce = habits.active.filter((i) => i.kind === "reduce");
-  const keep = habits.active.filter((i) => i.kind === "keep");
-
-  if (habits.loading) return <section className="nums" aria-busy="true" />;
-  return (
-    <section className="nums" aria-label="今日の時点の数字">
-      {reduce.length > 0 && (
-        <div className="ncard">
-          <h2>{reduce.map((i) => i.name).join("・")}</h2>
-          <p className="nbig">
-            <span className="num">{countThisMonth(eaten, today)}</span>
-            <small>日</small>
-            <span className="cap">今月食べた</span>
-          </p>
-          <p className="nsub">
-            {lastMonthLabel(today)} <b className="num">{countLastMonthSoFar(eaten, today)}</b>日
-          </p>
-          <p className="nsub">
-            食べずに <b className="num">{cleanStreak(eaten, habits.startDate, today)}</b>日・ベスト{" "}
-            <b className="num">{bestCleanStreak(eaten, habits.startDate, today)}</b>日
-          </p>
-        </div>
-      )}
-      {keep.length > 0 && (
-        <div className="ncard">
-          <h2>{keep.map((i) => i.name).join("・")}</h2>
-          <p className="nbig">
-            <span className="num">{doneStreak(done, today)}</span>
-            <small>日</small>
-            <span className="cap">連続</span>
-          </p>
-          <p className="nsub">
-            ベスト <b className="num">{bestDoneStreak(done)}</b>日
-          </p>
-          <p className="nsub">
-            今月 <b className="num">{countThisMonth(done, today)}</b>日
-          </p>
-        </div>
-      )}
-    </section>
-  );
+/** 日の状態。食べなかった日は起点日以降の過去の日だけ。今日は途中として塗らない（Structure Q66）。 */
+function dayState(byDay: ByDay, date: DateKey, today: DateKey, startDate: DateKey, loading: boolean) {
+  const day = byDay.get(date);
+  const eaten = (day?.reduce.length ?? 0) > 0;
+  const done = (day?.keep.length ?? 0) > 0;
+  const clean = !loading && !eaten && date >= startDate && date < today;
+  return { eaten, done, clean };
 }
 
 function MonthView({
   anchor,
   today,
-  byDate,
+  byDay,
   onOpen,
   onRetry,
 }: {
   anchor: Date;
   today: DateKey;
-  byDate: Map<DateKey, Mark[]>;
+  byDay: ByDay;
   onOpen: (date: DateKey) => void;
   onRetry: () => void;
 }) {
   const { uid, habits } = useUserData();
   const { start, end } = monthRange(anchor);
   const stools = useStoolsInRange(uid, start, end);
-  const stoolsBy = useMemo(() => {
-    const m = new Map<DateKey, Stool[]>();
-    for (const s of stools.items) m.set(s.date, [...(m.get(s.date) ?? []), s]);
+  const shapesBy = useMemo(() => {
+    const m = new Map<DateKey, (typeof stools.items)[number]["shape"][]>();
+    for (const s of stools.items) m.set(s.date, [...(m.get(s.date) ?? []), s.shape]);
     return m;
   }, [stools.items]);
 
@@ -309,32 +247,29 @@ function MonthView({
       <div className="mgrid" aria-busy={stools.loading || habits.loading}>
         {monthGrid(anchor).map((d) => {
           const key = toKey(d);
+          // 前後の月の日は出さない（Structure 12章）
+          if (!isSameMonth(d, anchor)) return <span key={key} className="mc om" aria-hidden="true" />;
           const future = isFuture(key);
-          // 「使わない」項目も、過去の記録にあれば示す（Scope Q58）
-          const items = (byDate.get(key) ?? [])
-            .map((m) => habits.byId.get(m.itemId))
-            .filter((i): i is HabitItem => !!i);
-          const food = items.filter((i) => i.kind === "reduce").sort((a, b) => a.order - b.order);
-          const keep = items.filter((i) => i.kind === "keep").sort((a, b) => a.order - b.order);
-          const dayStools = stoolsBy.get(key) ?? [];
-          // 食べなかった日：起点日以降の過去の日。今日は途中として塗らない（Structure Q66）
-          const clean = !habits.loading && key >= habits.startDate && key < today && food.length === 0;
+          const { eaten, done, clean } = dayState(byDay, key, today, habits.startDate, habits.loading);
+          const shapes = shapesBy.get(key) ?? [];
+          const count = shapes.length;
           const cls = [
             "mc",
             key === today ? "today" : "",
-            isSameMonth(d, anchor) ? "" : "om",
             future ? "future" : "",
             clean ? "clean" : "",
+            eaten ? "eaten" : "",
+            done ? "done" : "",
           ]
             .filter(Boolean)
             .join(" ");
           const label = [
             `${d.getMonth() + 1}月${d.getDate()}日`,
             key === today ? "今日" : "",
-            ...food.map((i) => i.name),
-            ...keep.map((i) => i.name),
-            dayStools.length ? `便${dayStools.length}回` : "",
-            clean ? "食べなかった日" : "",
+            clean ? "食べなかった" : "",
+            eaten ? "食べた" : "",
+            done ? "運動した" : "",
+            count ? `便${count}回` : "",
           ]
             .filter(Boolean)
             .join(" ");
@@ -348,26 +283,11 @@ function MonthView({
               aria-label={label}
               onClick={() => onOpen(key)}
             >
-              <span className="mtop">
-                <span className="md">{d.getDate()}</span>
-                {keep.slice(0, 1).map((i) => (
-                  <span key={i.id} className={`mex g-${inkOf(i, habits.all)}`}>
-                    {i.abbr}
-                  </span>
-                ))}
-              </span>
-              <span className={`mfood${food.length > 2 ? " many" : ""}`}>
-                {food.map((i, n) => (
-                  <span key={i.id} className={`t g-${inkOf(i, habits.all)}`} style={{ "--i": n } as CSSProperties}>
-                    {i.abbr}
-                  </span>
-                ))}
-              </span>
+              <span className="dd num">{d.getDate()}</span>
               <span className="mm">
-                {dayStools.slice(0, 3).map((s) => (
-                  <StoolMark key={s.id} shape={s.shape} size={11} />
+                {shapes.slice(0, 3).map((s, i) => (
+                  <StoolMark key={i} shape={s} size={8} />
                 ))}
-                {dayStools.length > 3 && <span className="more">+{dayStools.length - 3}</span>}
               </span>
             </button>
           );
@@ -377,8 +297,152 @@ function MonthView({
   );
 }
 
+/** 先月の同じころとの差。「+9」「−2」「±0」。 */
+function signed(n: number): string {
+  return n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "±0";
+}
+
+/** リングの下の数字。意味はアイコンで示し、読み上げはリングのボタンの名前に含める。 */
+function Stat({ icon, value }: { icon: ReactNode; value: ReactNode }) {
+  return (
+    <span className="st">
+      {icon}
+      <span className="num">{value}</span>
+    </span>
+  );
+}
+
+/**
+ * 下の記録のリング（Skeleton 12章、Surface 11章）。リングがそのまま記録のボタンで、中の数字は連続日数。
+ * 表示中の月によらず、今日の時点の数字を示す（Structure Q65）。
+ */
+function Dock({
+  today,
+  byDay,
+  onToggle,
+  onStool,
+}: {
+  today: DateKey;
+  byDay: ByDay;
+  onToggle: (kind: HabitKind) => void;
+  onStool: () => void;
+}) {
+  const { uid, habits } = useUserData();
+  const thisMonth = useStoolsInRange(uid, toKey(startOfMonth(fromKey(today))), today);
+  const sets = useMemo(() => {
+    const eaten = new Set<DateKey>();
+    const done = new Set<DateKey>();
+    for (const [d, day] of byDay) {
+      if (day.reduce.length) eaten.add(d);
+      if (day.keep.length) done.add(d);
+    }
+    return { eaten, done };
+  }, [byDay]);
+
+  if (habits.loading) return <section className="dock" aria-busy="true" />;
+
+  const { eaten, done } = sets;
+  const start = habits.startDate;
+  const ate = eaten.has(today);
+  const did = done.has(today);
+  const quit = {
+    streak: cleanStreak(eaten, start, today),
+    best: bestCleanStreak(eaten, start, today),
+    month: cleanThisMonth(eaten, start, today),
+    diff: cleanThisMonth(eaten, start, today) - cleanLastMonthSoFar(eaten, start, today),
+  };
+  const keep = {
+    streak: doneStreak(done, today),
+    best: bestDoneStreak(done),
+    month: countThisMonth(done, today),
+    diff: countThisMonth(done, today) - countLastMonthSoFar(done, today),
+  };
+  const stoolToday = thisMonth.items.filter((s) => s.date === today).length;
+
+  return (
+    <section className="dock" aria-label="今日の記録">
+      <button
+        type="button"
+        className={`ring quit${ate ? "" : " on"}`}
+        aria-pressed={ate}
+        aria-label={`${LABEL.reduce}。連続${quit.streak}日、最長${quit.best}日、今月${quit.month}日、先月の同じころより${signed(quit.diff)}日。${ate ? "今日は食べた。押すと取り消す" : "食べちゃったときに押す"}`}
+        onClick={() => onToggle("reduce")}
+      >
+        <span className="rg">
+          <span className="disc">
+            <CookieIcon />
+            <span className="n">
+              <span className="num">{quit.streak}</span>
+              <FlameIcon size={14} />
+            </span>
+          </span>
+        </span>
+        <span className="nm">{LABEL.reduce}</span>
+        <span className="sts">
+          <Stat icon={<CrownIcon size={13} />} value={quit.best} />
+          <Stat icon={<CalendarIcon size={13} />} value={quit.month} />
+          <Stat icon={<TrendIcon size={13} />} value={signed(quit.diff)} />
+        </span>
+      </button>
+      <button
+        type="button"
+        className={`ring keep${did ? " on" : ""}`}
+        aria-pressed={did}
+        aria-label={`${LABEL.keep}。連続${keep.streak}日、最長${keep.best}日、今月${keep.month}日、先月の同じころより${signed(keep.diff)}日。${did ? "今日は運動した。押すと取り消す" : "運動したら押す"}`}
+        onClick={() => onToggle("keep")}
+      >
+        <span className="rg">
+          <span className="disc">
+            <DumbbellIcon />
+            <span className="n">
+              <span className="num">{keep.streak}</span>
+              <FlameIcon size={14} />
+            </span>
+          </span>
+        </span>
+        <span className="nm">{LABEL.keep}</span>
+        <span className="sts">
+          <Stat icon={<CrownIcon size={13} />} value={keep.best} />
+          <Stat icon={<CalendarIcon size={13} />} value={keep.month} />
+          <Stat icon={<TrendIcon size={13} />} value={signed(keep.diff)} />
+        </span>
+      </button>
+      <button
+        type="button"
+        className="ring stool"
+        aria-label={`${LABEL.stool}。今日${stoolToday}回、今月${thisMonth.items.length}回。便を記録する`}
+        onClick={onStool}
+      >
+        <span className="rg">
+          <span className="disc">
+            <StoolMark shape="soft" size={24} />
+            <span className="n">
+              <span className="num">{stoolToday}</span>
+              <span className="u">回</span>
+            </span>
+          </span>
+        </span>
+        <span className="nm">{LABEL.stool}</span>
+        <span className="sts">
+          <Stat icon={<CalendarIcon size={13} />} value={thisMonth.items.length} />
+        </span>
+      </button>
+    </section>
+  );
+}
+
 /** 下からのシート。開いたらシートにフォーカスを移し、閉じたら元の位置に戻す。Esc で閉じる。 */
-function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+function Sheet({
+  label,
+  title,
+  onClose,
+  children,
+}: {
+  label: string;
+  title: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const opener = document.activeElement;
@@ -394,7 +458,7 @@ function Sheet({ label, onClose, children }: { label: string; onClose: () => voi
       <button type="button" className="dim" aria-label="閉じる" tabIndex={-1} onClick={onClose} />
       <div
         ref={ref}
-        className="sheet pick"
+        className="sheet day"
         role="dialog"
         aria-modal="true"
         aria-label={label}
@@ -403,89 +467,71 @@ function Sheet({ label, onClose, children }: { label: string; onClose: () => voi
           if (e.key === "Escape") onClose();
         }}
       >
-        <p>{label}</p>
+        <div className="sh-hd">
+          {title}
+          <button type="button" className="ico" aria-label="閉じる" onClick={onClose}>
+            <CloseIcon />
+          </button>
+        </div>
         {children}
-        <button type="button" className="btn plain" onClick={onClose}>
-          閉じる
-        </button>
       </div>
     </>
   );
 }
 
-/** S-10 食べたものを選ぶ。選んだ時点で記録して閉じる（Structure Q64）。 */
-function PickSheet({
-  label,
-  items,
-  date,
-  byDate,
-  onPress,
-  onClose,
-}: {
-  label: string;
-  items: HabitItem[];
-  date: DateKey;
-  byDate: Map<DateKey, Mark[]>;
-  onPress: (item: HabitItem) => void;
-  onClose: () => void;
-}) {
-  const { habits } = useUserData();
-  return (
-    <Sheet label={label} onClose={onClose}>
-      <div className="picks two">
-        {items.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={`chip big c-${inkOf(item, habits.all)}`}
-            aria-pressed={hasMark(byDate, date, item.id)}
-            onClick={() => onPress(item)}
-          >
-            {item.name}
-          </button>
-        ))}
-      </div>
-    </Sheet>
-  );
-}
-
-/** S-03 日別シート。その日の記録・取り消しと、便の一覧（Structure 7章）。 */
+/** S-03 日別シート。その日の記録・取り消しと、便の一覧（Structure 12章、Skeleton 12章）。 */
 function DaySheet({
   date,
-  byDate,
-  onPress,
+  byDay,
+  onToggle,
   onClose,
   onStool,
 }: {
   date: DateKey;
-  byDate: Map<DateKey, Mark[]>;
-  onPress: (date: DateKey, item: HabitItem) => void;
+  byDay: ByDay;
+  onToggle: (kind: HabitKind) => void;
   onClose: () => void;
   onStool: (path: string) => void;
 }) {
   const { uid, habits } = useUserData();
+  const today = useToday();
   const stools = useStoolsInRange(uid, date, date);
-  const marks = byDate.get(date) ?? [];
-  // 「使う」項目と、その日に記録がある「使わない」項目
-  const items = habits.all.filter((i) => i.active || marks.some((m) => m.itemId === i.id));
-  const pending = marks.some((m) => m.pending);
+  const day = byDay.get(date);
+  const { eaten, done, clean } = dayState(byDay, date, today, habits.startDate, habits.loading);
+  const pending = [...(day?.reduce ?? []), ...(day?.keep ?? [])].some((m) => m.pending);
+  const d = fromKey(date);
+  const mark = ["mc", "big", clean ? "clean" : "", eaten ? "eaten" : "", done ? "done" : ""].filter(Boolean).join(" ");
 
   return (
-    <Sheet label={formatDayJa(date)} onClose={onClose}>
-      <div className="picks">
-        {items.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={`chip c-${inkOf(item, habits.all)}`}
-            aria-pressed={hasMark(byDate, date, item.id)}
-            onClick={() => onPress(date, item)}
-          >
-            {item.name}
-          </button>
-        ))}
+    <Sheet
+      label={formatDayJa(date)}
+      onClose={onClose}
+      title={
+        <div className="sh-t">
+          <span className={mark} aria-hidden="true">
+            <span className="dd num">{d.getDate()}</span>
+          </span>
+          <h2>
+            <span className="num">{d.getMonth() + 1}</span>月<span className="num">{d.getDate()}</span>日
+            <span className="wk">{weekdayJa(d)}</span>
+          </h2>
+        </div>
+      }
+    >
+      <div className="toggles">
+        <button type="button" className="tg reduce" aria-pressed={eaten} onClick={() => onToggle("reduce")}>
+          <CookieIcon />
+          <span>食べた</span>
+          <span className="ck">{eaten && <CheckIcon />}</span>
+        </button>
+        <button type="button" className="tg keep" aria-pressed={done} onClick={() => onToggle("keep")}>
+          <DumbbellIcon />
+          <span>運動した</span>
+          <span className="ck">{done && <CheckIcon />}</span>
+        </button>
       </div>
       {pending && <span className="uns">未同期の記録があります</span>}
+      <p className="sh-l">{LABEL.stool}</p>
       {stools.error ? (
         <span className="muted">{stools.error}</span>
       ) : (
@@ -493,7 +539,7 @@ function DaySheet({
           {stools.items.map((s) => (
             <li key={s.id}>
               <button type="button" onClick={() => onStool(`/stool/${s.id}`)}>
-                <span className="tm">{formatTime(s.occurredAt)}</span>
+                <span className="tm num">{formatTime(s.occurredAt)}</span>
                 <StoolMark shape={s.shape} size={18} />
                 <span>
                   {[SHAPE_LABEL[s.shape], s.amount && AMOUNT_LABEL[s.amount], s.feeling && FEELING_LABEL[s.feeling]]
