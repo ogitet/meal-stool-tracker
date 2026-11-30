@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
 import { ConfirmSheet } from "./ConfirmSheet";
+import { Sheet } from "./Sheet";
 import { ErrorRetry, Loading } from "./Status";
 import { SyncBadge } from "./SyncNotice";
 import { useToast } from "./Toast";
@@ -32,6 +33,16 @@ export const ConfirmBusy: Story = {
   name: "削除の確認（削除中）",
   render: () => (
     <ConfirmSheet message="この記録を削除しますか？" confirmLabel="削除する" busy onConfirm={fn()} onCancel={fn()} />
+  ),
+};
+
+/** 下からのシート。見出しの右に「閉じる」。Esc や背景を押しても閉じる。 */
+export const BottomSheet: Story = {
+  name: "シート",
+  render: () => (
+    <Sheet label="シートの例" title={<h2>シートの見出し</h2>} onClose={fn()}>
+      <p>中身をここに置きます。</p>
+    </Sheet>
   ),
 };
 

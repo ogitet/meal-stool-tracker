@@ -118,3 +118,42 @@ export function cleanLastMonthSoFar(eaten: ReadonlySet<DateKey>, start: DateKey,
     toKey(new Date(last.getFullYear(), last.getMonth(), end)),
   );
 }
+
+/** 先月の同じころとの差の表記。「+9」「−2」「±0」。 */
+export function signed(n: number): string {
+  return n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "±0";
+}
+
+/** 記録のリングに出す数字（Strategy Q76）。 */
+export interface HabitStats {
+  /** 連続日数 */
+  streak: number;
+  /** 最長の連続日数 */
+  best: number;
+  /** 今月の良い日数（食べなかった日・運動した日） */
+  month: number;
+  /** 今月の良い日数と、先月の同じころとの差 */
+  diff: number;
+}
+
+/** やめるの数字。良い日は食べなかった日。 */
+export function quitStats(eaten: ReadonlySet<DateKey>, start: DateKey, today: DateKey): HabitStats {
+  const month = cleanThisMonth(eaten, start, today);
+  return {
+    streak: cleanStreak(eaten, start, today),
+    best: bestCleanStreak(eaten, start, today),
+    month,
+    diff: month - cleanLastMonthSoFar(eaten, start, today),
+  };
+}
+
+/** 続けるの数字。良い日は運動した日。 */
+export function keepStats(done: ReadonlySet<DateKey>, today: DateKey): HabitStats {
+  const month = countThisMonth(done, today);
+  return {
+    streak: doneStreak(done, today),
+    best: bestDoneStreak(done),
+    month,
+    diff: month - countLastMonthSoFar(done, today),
+  };
+}
