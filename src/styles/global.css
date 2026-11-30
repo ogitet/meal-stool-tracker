@@ -30,6 +30,13 @@
   --ring: light-dark(#4f46e5, #847eed);
   --future: light-dark(#bdb7b0, #57514b);
   --stool: light-dark(#a08a74, #b39a80);
+
+  /* レポートの便の形の内訳。硬い → 下痢の順に淡くする（Surface 12章） */
+  --s-hard: light-dark(#6e4219, #8a5a2e);
+  --s-normal: light-dark(#9a6431, #b07a42);
+  --s-soft: light-dark(#c08a4c, #cf9e5e);
+  --s-diarrhea: light-dark(#ddb36e, #e8c483);
+  --tint: light-dark(#c9c6f5, #3b3770);
   --font-jp:
     "M PLUS Rounded 1c", -apple-system, BlinkMacSystemFont, "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
   --font-num: "Nunito", "M PLUS Rounded 1c", "Hiragino Sans", sans-serif;
@@ -987,12 +994,336 @@ body:has(.dock) .toast {
   color: var(--muted);
 }
 
-/* レポート（入口のみ。Scope F-18） */
-.empty {
-  padding: 36px 8px;
+/* ---- レポート（Skeleton 13章、Surface 12章） ---- */
+.ico:disabled {
+  color: var(--future);
+  cursor: default;
+}
+
+.rp-tabs {
+  height: 36px;
+  margin-top: 4px;
+}
+
+.rp-nav {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+}
+
+.rp-nav .rng {
+  justify-content: center;
+  min-width: 140px;
+}
+
+.rp-nav .rng .num {
+  font-size: 22px;
+}
+
+.rp-nav .rng .u {
   font-size: 14px;
+}
+
+.rp-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+.rp-card {
+  padding: 14px 16px 12px;
+  background: var(--dock);
+  border-radius: 22px;
+}
+
+.rp-head {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.rp-ring {
+  position: relative;
+  flex: none;
+  width: 60px;
+  height: 60px;
+}
+
+.rp-ring > svg {
+  position: absolute;
+  inset: 0;
+}
+
+.rp-ring circle {
+  fill: none;
+  stroke-width: 6;
+}
+
+.rp-ring .tr {
+  stroke: var(--track);
+}
+
+.rp-ring .pg {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 30px 30px;
+}
+
+.rp-ring .ic {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-deep);
+}
+
+.rp-main {
+  flex: 1;
+}
+
+.rp-big {
+  display: flex;
+  gap: 2px;
+  align-items: baseline;
+}
+
+.rp-big .num {
+  font-family: var(--font-num);
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.rp-big .u {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.rp-big .of {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.rp-tag {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.rp-title {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.rp-title2 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.rp-title2 .ic {
+  display: flex;
+  color: var(--accent-deep);
+}
+
+.rp-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-end;
+  color: var(--muted);
+}
+
+.rp-side .num {
+  font-size: 14px;
+}
+
+.rp-label {
+  margin: 12px 0 4px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.rp-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  place-items: end center;
+  height: 34px;
+}
+
+.rp-week span {
+  width: 16px;
+  height: var(--h);
+  background: var(--track);
+  border-radius: 4px 4px 1px 1px;
+}
+
+/* 食べた日は警告の色を使わず、灰で示す（Strategy 原則5） */
+.rp-week.eaten span.on {
+  background: var(--muted);
+}
+
+.rp-week.done span.on {
+  background: var(--accent);
+}
+
+.rp-wd,
+.rp-months {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-top: 4px;
+  font-size: 10px;
+  font-weight: 700;
   color: var(--muted);
   text-align: center;
+}
+
+.rp-months {
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.rp-months small {
+  display: block;
+  font-size: 9px;
+  color: var(--accent-deep);
+}
+
+.rp-bars {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  align-items: end;
+  height: 92px;
+  margin-top: 8px;
+  border-bottom: 1px solid var(--track);
+}
+
+.rp-bars .col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+}
+
+.rp-bars .v {
+  margin-bottom: 2px;
+  font-family: var(--font-num);
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--muted);
+}
+
+.rp-bars .bx {
+  width: 22px;
+  height: var(--h);
+  background: var(--tint);
+  border-radius: 5px 5px 0 0;
+}
+
+.rp-bars .now .v {
+  color: var(--ink);
+}
+
+.rp-bars .now .bx {
+  background: var(--accent);
+}
+
+.rp-share {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  margin-top: 12px;
+}
+
+.rp-share span,
+.rp-stack span {
+  flex: 1 1 0;
+  border-radius: 4px;
+}
+
+.rp-stack {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  justify-items: center;
+  margin-top: 10px;
+}
+
+.rp-stack .col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 22px;
+  height: 84px;
+}
+
+.rp-share .none,
+.rp-stack .none {
+  background: var(--track);
+}
+
+.rp-share .mk-hard,
+.rp-stack .mk-hard,
+.rp-legend .mk-hard {
+  color: var(--s-hard);
+  background: var(--s-hard);
+}
+
+.rp-share .mk-normal,
+.rp-stack .mk-normal,
+.rp-legend .mk-normal {
+  color: var(--s-normal);
+  background: var(--s-normal);
+}
+
+.rp-share .mk-soft,
+.rp-stack .mk-soft,
+.rp-legend .mk-soft {
+  color: var(--s-soft);
+  background: var(--s-soft);
+}
+
+.rp-share .mk-diarrhea,
+.rp-stack .mk-diarrhea,
+.rp-legend .mk-diarrhea {
+  color: var(--s-diarrhea);
+  background: var(--s-diarrhea);
+}
+
+/* 凡例の便の印は、形の色で塗る（地は塗らない） */
+.rp-legend .mk {
+  background: none;
+}
+
+.rp-legend {
+  display: flex;
+  justify-content: space-between;
+  padding: 0;
+  margin: 10px 0 0;
+  font-size: 11px;
+  font-weight: 700;
+  list-style: none;
+}
+
+.rp-legend li {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.rp-legend b {
+  font-family: var(--font-num);
+  font-weight: 900;
 }
 
 /* ---- フォーム ---- */

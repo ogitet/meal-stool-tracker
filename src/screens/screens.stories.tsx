@@ -46,9 +46,15 @@ export const StoolEdit: Story = {
 };
 
 export const ReportScreen: Story = {
-  name: "S-13 レポート（入口のみ）",
+  name: "S-13 レポート（月）",
   render: () => <Report />,
   parameters: route("/report", "/report"),
+};
+
+export const ReportHalf: Story = {
+  name: "S-13 レポート（半年）",
+  render: () => <Report />,
+  parameters: route("/report", "/report?tab=half"),
 };
 
 export const LoginScreen: Story = {
