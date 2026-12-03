@@ -42,9 +42,10 @@ function StoolFormInner({ newDate, editId }: { newDate?: string; editId?: string
   const [notFound, setNotFound] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [shape, setShape] = useState<Shape | null>(null);
-  const [amount, setAmount] = useState<Amount | null>(null);
-  const [feeling, setFeeling] = useState<Feeling | null>(null);
+  // 新規はよくある組み合わせ（普通・普通・すっきり）を選んだ状態で開く。編集は読み込んだ値で上書きする
+  const [shape, setShape] = useState<Shape | null>(editId ? null : "normal");
+  const [amount, setAmount] = useState<Amount | null>(editId ? null : "normal");
+  const [feeling, setFeeling] = useState<Feeling | null>(editId ? null : "clear");
   const [dateStr, setDateStr] = useState(newDate ?? todayKey());
   // 最後に入力された正しい日付。入力欄を空にしている間も、ヘッダーと戻り先にはこれを使う
   const [validDate, setValidDate] = useState(newDate ?? todayKey());
