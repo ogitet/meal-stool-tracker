@@ -123,7 +123,17 @@ test.describe("便（Scope F-03）", () => {
 
     await ring(page, "stool").click();
     await expectPath(page, "/stool/new");
-    await expect(saveButton(page)).toBeDisabled(); // 形状を選ぶまで保存できない
+    // 初めから 形状:普通・量:普通・排便感:すっきり を選んだ状態で開く
+    await expect(page.locator(".chip.shape", { hasText: "普通" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("group", { name: "量" }).getByRole("button", { name: "普通" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.getByRole("group", { name: "排便感" }).getByRole("button", { name: "すっきり" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(saveButton(page)).toBeEnabled();
     await page.locator(".chip.shape", { hasText: "柔らかい" }).click();
     await page.locator(".seg button", { hasText: /^少$/ }).click();
     await saveButton(page).click();
